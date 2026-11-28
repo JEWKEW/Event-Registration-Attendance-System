@@ -2,7 +2,11 @@ import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { clock } from '../../lib/clock.js';
 import { CreateEventInput } from './events.schemas.js';
-import { validateSchedule } from './events.validator.js';
+import {
+  assertTransition,
+  deriveEffectiveStatus,
+  validateSchedule
+} from './events.validator.js';
 import { EventStatus, RegistrationStatus, UserRole } from '@prisma/client';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -39,8 +43,9 @@ export class EventsService {
     return events.map((event) => {
       const activeCount = event.registrations.length;
       const remainingSeats = Math.max(0, event.capacity - activeCount);
+      const effectiveStatus = deriveEffectiveStatus(event, now);
       const registrationOpen =
-        event.status === EventStatus.PUBLISHED &&
+        effectiveStatus === 'PUBLISHED' &&
         now.getTime() <= event.registration_deadline.getTime() &&
         remainingSeats > 0;
 
@@ -83,14 +88,23 @@ export class EventsService {
       }
     });
 
-    if (!event || event.status !== EventStatus.PUBLISHED) {
+    if (!event) {
       throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    // BR-09: DRAFT events are visible ONLY to their owning organizer (404 to everyone else)
+    if (event.status === EventStatus.DRAFT) {
+      const isOwner = user && user.role === UserRole.ORGANIZER && event.organizer_id === user.id;
+      if (!isOwner) {
+        throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+      }
     }
 
     const activeCount = event.registrations.length;
     const remainingSeats = Math.max(0, event.capacity - activeCount);
+    const effectiveStatus = deriveEffectiveStatus(event, now);
     const registrationOpen =
-      event.status === EventStatus.PUBLISHED &&
+      effectiveStatus === 'PUBLISHED' &&
       now.getTime() <= event.registration_deadline.getTime() &&
       remainingSeats > 0;
 
@@ -118,7 +132,10 @@ export class EventsService {
         registrationDeadline: event.registration_deadline.toISOString(),
         capacity: event.capacity,
         status: event.status,
-        effectiveStatus: event.status,
+        effectiveStatus,
+        publishedAt: event.published_at?.toISOString() || null,
+        cancelReason: event.cancel_reason,
+        cancelledAt: event.cancelled_at?.toISOString() || null,
         activeCount,
         remainingSeats,
         registrationOpen,
@@ -130,15 +147,17 @@ export class EventsService {
 
   async createEvent(organizerId: string, data: CreateEventInput) {
     const now = clock.now();
+    const shouldPublish = data.publish !== false;
 
-    // BR-02 Schedule validation
+    // BR-02 Schedule validation (past startAt allowed when saving DRAFT per F-08 AC-36)
     const scheduleIssues = validateSchedule(
       {
         startAt: data.startAt,
         endAt: data.endAt,
         registrationDeadline: data.registrationDeadline
       },
-      now
+      now,
+      { requireFutureStart: shouldPublish }
     );
 
     if (scheduleIssues.length > 0) {
@@ -156,10 +175,16 @@ export class EventsService {
         end_at: new Date(data.endAt),
         registration_deadline: new Date(data.registrationDeadline),
         capacity: data.capacity,
-        status: EventStatus.PUBLISHED,
-        published_at: now
+        status: shouldPublish ? EventStatus.PUBLISHED : EventStatus.DRAFT,
+        published_at: shouldPublish ? now : null
       }
     });
+
+    const effectiveStatus = deriveEffectiveStatus(created, now);
+    const registrationOpen =
+      effectiveStatus === 'PUBLISHED' &&
+      now.getTime() <= created.registration_deadline.getTime() &&
+      created.capacity > 0;
 
     return {
       id: created.id,
@@ -173,12 +198,110 @@ export class EventsService {
       registrationDeadline: created.registration_deadline.toISOString(),
       capacity: created.capacity,
       status: created.status,
-      effectiveStatus: created.status,
+      effectiveStatus,
       publishedAt: created.published_at?.toISOString() || null,
       activeCount: 0,
       remainingSeats: created.capacity,
-      registrationOpen: true
+      registrationOpen
     };
+  }
+
+  /**
+   * Transitions an organizer's own DRAFT event to PUBLISHED (F-08, BR-02, BR-10).
+   */
+  async publishEvent(eventId: string, organizerId: string) {
+    if (!isValidUuid(eventId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    const now = clock.now();
+    const event = await prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own this event.');
+    }
+
+    const effectiveStatus = deriveEffectiveStatus(event, now);
+    const transition = assertTransition(event.status, effectiveStatus, 'PUBLISH');
+    if (!transition.ok) {
+      throw new AppError(409, transition.code, transition.message);
+    }
+
+    // Re-check BR-02 including startAt > now at publish time
+    const scheduleIssues = validateSchedule(
+      {
+        startAt: event.start_at,
+        endAt: event.end_at,
+        registrationDeadline: event.registration_deadline
+      },
+      now,
+      { requireFutureStart: true }
+    );
+    if (scheduleIssues.length > 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Schedule validation failed', scheduleIssues);
+    }
+
+    const updated = await prisma.event.update({
+      where: { id: eventId },
+      data: {
+        status: EventStatus.PUBLISHED,
+        published_at: now,
+        updated_at: now
+      }
+    });
+
+    const newEffectiveStatus = deriveEffectiveStatus(updated, now);
+    return {
+      id: updated.id,
+      organizerId: updated.organizer_id,
+      title: updated.title,
+      description: updated.description,
+      category: updated.category,
+      location: updated.location,
+      startAt: updated.start_at.toISOString(),
+      endAt: updated.end_at.toISOString(),
+      registrationDeadline: updated.registration_deadline.toISOString(),
+      capacity: updated.capacity,
+      status: updated.status,
+      effectiveStatus: newEffectiveStatus,
+      publishedAt: updated.published_at?.toISOString() || null,
+      activeCount: 0,
+      remainingSeats: updated.capacity,
+      registrationOpen:
+        newEffectiveStatus === 'PUBLISHED' &&
+        now.getTime() <= updated.registration_deadline.getTime() &&
+        updated.capacity > 0
+    };
+  }
+
+  /**
+   * Deletes an organizer's own DRAFT event (F-08, BR-10).
+   */
+  async deleteEvent(eventId: string, organizerId: string): Promise<void> {
+    if (!isValidUuid(eventId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    const now = clock.now();
+    const event = await prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own this event.');
+    }
+
+    const effectiveStatus = deriveEffectiveStatus(event, now);
+    const transition = assertTransition(event.status, effectiveStatus, 'DELETE');
+    if (!transition.ok) {
+      throw new AppError(409, transition.code, transition.message);
+    }
+
+    await prisma.event.delete({ where: { id: eventId } });
   }
 
   async getOrganizerEvents(organizerId: string) {
@@ -198,10 +321,7 @@ export class EventsService {
     return events.map((event) => {
       const activeCount = event.registrations.length;
       const remainingSeats = Math.max(0, event.capacity - activeCount);
-      const effectiveStatus =
-        event.status === EventStatus.PUBLISHED && now.getTime() > event.end_at.getTime()
-          ? 'COMPLETED'
-          : event.status;
+      const effectiveStatus = deriveEffectiveStatus(event, now);
 
       return {
         id: event.id,
@@ -228,6 +348,7 @@ export class EventsService {
       throw new AppError(404, 'NOT_FOUND', 'Event not found.');
     }
 
+    const now = clock.now();
     const event = await prisma.event.findUnique({
       where: { id: eventId }
     });
@@ -259,12 +380,19 @@ export class EventsService {
       orderBy: { registered_at: 'asc' }
     });
 
+    const effectiveStatus = deriveEffectiveStatus(event, now);
+
     return {
       event: {
         id: event.id,
         title: event.title,
         capacity: event.capacity,
-        activeCount: registrations.length
+        activeCount: registrations.length,
+        status: event.status,
+        effectiveStatus,
+        startAt: event.start_at.toISOString(),
+        endAt: event.end_at.toISOString(),
+        cancelReason: event.cancel_reason
       },
       registrations: registrations.map((r) => ({
         id: r.id,

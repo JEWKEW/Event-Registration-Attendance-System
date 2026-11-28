@@ -26,7 +26,8 @@ export function CreateEventPage() {
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittingMode, setSubmittingMode] = useState<'publish' | 'draft' | null>(null);
+  const isSubmitting = submittingMode !== null;
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -72,13 +73,12 @@ export function CreateEventPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitEvent = async (publish: boolean) => {
     setGeneralError('');
 
     if (!validate()) return;
 
-    setIsSubmitting(true);
+    setSubmittingMode(publish ? 'publish' : 'draft');
 
     try {
       const payload = {
@@ -89,7 +89,8 @@ export function CreateEventPage() {
         startAt: toBangkokIso(form.startAt),
         endAt: toBangkokIso(form.endAt),
         registrationDeadline: toBangkokIso(form.registrationDeadline),
-        capacity: Number(form.capacity)
+        capacity: Number(form.capacity),
+        publish
       };
 
       const res = await fetch('/api/events', {
@@ -114,7 +115,7 @@ export function CreateEventPage() {
         return;
       }
 
-      // Success: redirect to roster page (AC-18, Contract F-03)
+      // Success: redirect to event management / roster page (AC-18, F-08)
       if (data?.event?.id) {
         navigate(`/organizer/events/${data.event.id}`);
       } else {
@@ -123,8 +124,13 @@ export function CreateEventPage() {
     } catch (err: any) {
       setGeneralError(err.message || 'An unexpected error occurred');
     } finally {
-      setIsSubmitting(false);
+      setSubmittingMode(null);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitEvent(true);
   };
 
   return (
@@ -269,24 +275,44 @@ export function CreateEventPage() {
           {fieldErrors.description && <p style={{ color: '#ef4444', fontSize: '0.8rem', marginTop: '0.25rem' }}>{fieldErrors.description}</p>}
         </div>
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          style={{
-            width: '100%',
-            padding: '0.75rem',
-            backgroundColor: isSubmitting ? '#93c5fd' : '#2563eb',
-            color: '#ffffff',
-            border: 'none',
-            borderRadius: '4px',
-            fontSize: '1rem',
-            fontWeight: 600,
-            cursor: isSubmitting ? 'not-allowed' : 'pointer'
-          }}
-        >
-          {isSubmitting ? 'Publishing…' : 'Publish Event'}
-        </button>
+        {/* Submit actions (F-08: Save as Draft or Publish) */}
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => submitEvent(false)}
+            style={{
+              flex: 1,
+              padding: '0.75rem',
+              backgroundColor: isSubmitting ? '#f3f4f6' : '#ffffff',
+              color: '#374151',
+              border: '1px solid #d1d5db',
+              borderRadius: '4px',
+              fontSize: '1rem',
+              fontWeight: 600,
+              cursor: isSubmitting ? 'not-allowed' : 'pointer'
+            }}
+          >
+            {submittingMode === 'draft' ? 'Saving Draft…' : 'Save as Draft'}
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            style={{
+              flex: 1,
+              padding: '0.75rem',
+              backgroundColor: isSubmitting ? '#93c5fd' : '#2563eb',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '4px',
+              fontSize: '1rem',
+              fontWeight: 600,
+              cursor: isSubmitting ? 'not-allowed' : 'pointer'
+            }}
+          >
+            {submittingMode === 'publish' ? 'Publishing…' : 'Publish Event'}
+          </button>
+        </div>
       </form>
     </div>
   );

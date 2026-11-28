@@ -29,8 +29,11 @@ export const createEventSchema = z
       .number({ required_error: 'capacity is required' })
       .int('capacity must be an integer')
       .min(1, 'capacity must be between 1 and 1000')
-      .max(1000, 'capacity must be between 1 and 1000')
+      .max(1000, 'capacity must be between 1 and 1000'),
+    publish: z.boolean().optional().default(true)
   })
   .strict();
+
+export const emptyStrictBodySchema = z.object({}).strict();
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
