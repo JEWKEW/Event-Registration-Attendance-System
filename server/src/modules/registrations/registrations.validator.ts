@@ -67,3 +67,51 @@ export function checkRegistrationEligibility(
 
   return { ok: true };
 }
+
+export type CancellationDecision =
+  | { ok: true }
+  | {
+      ok: false;
+      code: 'INVALID_TRANSITION' | 'ALREADY_CHECKED_IN' | 'CANCELLATION_CLOSED';
+      message: string;
+    };
+
+/**
+ * Pure rule function for student self-cancellation eligibility (F-11, BR-14, Hazard #4).
+ * Order of evaluation (first failure wins):
+ * 1. registration.status != ACTIVE -> INVALID_TRANSITION
+ * 2. registration.checkedInAt != null -> ALREADY_CHECKED_IN
+ * 3. now > event.registrationDeadline -> CANCELLATION_CLOSED (inclusive at deadline)
+ * otherwise -> OK
+ */
+export function checkCancellationEligibility(
+  registration: { status: string; checkedInAt: Date | null },
+  event: { registrationDeadline: Date },
+  now: Date
+): CancellationDecision {
+  if (registration.status !== 'ACTIVE') {
+    return {
+      ok: false,
+      code: 'INVALID_TRANSITION',
+      message: 'Only active registrations can be cancelled.'
+    };
+  }
+
+  if (registration.checkedInAt !== null) {
+    return {
+      ok: false,
+      code: 'ALREADY_CHECKED_IN',
+      message: 'You have already been checked in and cannot cancel.'
+    };
+  }
+
+  if (now.getTime() > event.registrationDeadline.getTime()) {
+    return {
+      ok: false,
+      code: 'CANCELLATION_CLOSED',
+      message: 'Cancellation deadline has passed.'
+    };
+  }
+
+  return { ok: true };
+}

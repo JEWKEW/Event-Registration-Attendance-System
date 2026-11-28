@@ -17,6 +17,9 @@ meRouter.get('/registrations', requireAuth, requireRole(UserRole.STUDENT), (req,
 registrationsRouter.get('/:id', requireAuth, requireRole(UserRole.STUDENT), (req, res, next) =>
   registrationsController.getRegistrationById(req, res, next)
 );
+registrationsRouter.post('/:id/cancel', requireAuth, requireRole(UserRole.STUDENT), (req, res, next) =>
+  registrationsController.cancel(req, res, next)
+);
 
 // /api/events/:id/registrations
 eventRegistrationsRouter.post('/:id/registrations', requireAuth, requireRole(UserRole.STUDENT), (req, res, next) =>

@@ -2,42 +2,53 @@ import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { clock } from '../../lib/clock.js';
 import { isValidUuid } from '../events/events.service.js';
+import { deriveEffectiveStatus } from '../events/events.validator.js';
 import { RegistrationStatus, EventStatus, Prisma } from '@prisma/client';
-import { checkRegistrationEligibility } from './registrations.validator.js';
+import {
+  checkCancellationEligibility,
+  checkRegistrationEligibility
+} from './registrations.validator.js';
 
 export function formatRegistrationDto(
   reg: {
     id: string;
     status: RegistrationStatus;
     registered_at: Date;
+    cancelled_at?: Date | null;
+    checked_in_at?: Date | null;
     event: {
       id: string;
       title: string;
       start_at: Date;
       end_at: Date;
+      registration_deadline?: Date;
       location: string;
       status: EventStatus;
+      cancel_reason?: string | null;
     };
   },
   now: Date
 ) {
   const event = reg.event;
-  const effectiveStatus =
-    event.status === EventStatus.PUBLISHED && now.getTime() > event.end_at.getTime()
-      ? 'COMPLETED'
-      : event.status;
+  const effectiveStatus = deriveEffectiveStatus(event, now);
 
   return {
     id: reg.id,
     status: reg.status,
     registeredAt: reg.registered_at.toISOString(),
+    cancelledAt: reg.cancelled_at?.toISOString() ?? null,
+    checkedInAt: reg.checked_in_at?.toISOString() ?? null,
     event: {
       id: event.id,
       title: event.title,
       startAt: event.start_at.toISOString(),
       endAt: event.end_at.toISOString(),
+      ...(event.registration_deadline
+        ? { registrationDeadline: event.registration_deadline.toISOString() }
+        : {}),
       location: event.location,
-      effectiveStatus
+      effectiveStatus,
+      cancelReason: event.cancel_reason ?? null
     }
   };
 }
@@ -46,8 +57,7 @@ export class RegistrationsService {
   async getMyRegistrations(studentId: string) {
     const registrations = await prisma.registration.findMany({
       where: {
-        student_id: studentId,
-        status: RegistrationStatus.ACTIVE
+        student_id: studentId
       },
       include: {
         event: true
@@ -75,8 +85,7 @@ export class RegistrationsService {
     const registration = await prisma.registration.findFirst({
       where: {
         id,
-        student_id: studentId,
-        status: RegistrationStatus.ACTIVE
+        student_id: studentId
       },
       include: {
         event: true
@@ -93,7 +102,7 @@ export class RegistrationsService {
 
   /**
    * Registers a student for an event using a single serializable transaction (DEC-06).
-   * Enforces rules BR-03, BR-04, BR-05, and last-seat / same-student race safety.
+   * Enforces rules BR-03, BR-04, BR-05, BR-15, and last-seat / same-student race safety.
    */
   async registerForEvent(eventId: string, studentId: string) {
     if (!isValidUuid(eventId)) {
@@ -197,6 +206,95 @@ export class RegistrationsService {
       }
       throw err;
     }
+  }
+
+  /**
+   * Student self-cancels their own ACTIVE registration before deadline (F-11, BR-14).
+   * Locks the event row FOR UPDATE to serialise seat release against concurrent registrations.
+   */
+  async cancelRegistration(registrationId: string, studentId: string) {
+    if (!isValidUuid(registrationId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const initial = await tx.registration.findFirst({
+        where: {
+          id: registrationId,
+          student_id: studentId
+        },
+        select: { id: true, event_id: true }
+      });
+
+      if (!initial) {
+        throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+      }
+
+      // Lock parent event row to serialise seat release with competing register calls
+      const events = await tx.$queryRaw<
+        Array<{
+          id: string;
+          registration_deadline: Date;
+          capacity: number;
+        }>
+      >`SELECT id, registration_deadline, capacity FROM events WHERE id = ${initial.event_id}::uuid FOR UPDATE`;
+
+      if (events.length === 0) {
+        throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+      }
+      const event = events[0];
+
+      // Re-read registration under lock for concurrency safety
+      const current = await tx.registration.findUnique({
+        where: { id: registrationId }
+      });
+      if (!current || current.student_id !== studentId) {
+        throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+      }
+
+      const now = clock.now();
+      const decision = checkCancellationEligibility(
+        { status: current.status, checkedInAt: current.checked_in_at },
+        { registrationDeadline: event.registration_deadline },
+        now
+      );
+
+      if (!decision.ok) {
+        throw new AppError(409, decision.code, decision.message);
+      }
+
+      const updated = await tx.registration.update({
+        where: { id: registrationId },
+        data: {
+          status: RegistrationStatus.CANCELLED,
+          cancelled_at: now
+        }
+      });
+
+      const activeCount = await tx.registration.count({
+        where: {
+          event_id: event.id,
+          status: RegistrationStatus.ACTIVE
+        }
+      });
+      const remainingSeats = Math.max(0, event.capacity - activeCount);
+
+      return {
+        registration: {
+          id: updated.id,
+          eventId: updated.event_id,
+          status: updated.status,
+          registeredAt: updated.registered_at.toISOString(),
+          cancelledAt: updated.cancelled_at?.toISOString() ?? null
+        },
+        event: {
+          id: event.id,
+          capacity: event.capacity,
+          activeCount,
+          remainingSeats
+        }
+      };
+    });
   }
 }
 

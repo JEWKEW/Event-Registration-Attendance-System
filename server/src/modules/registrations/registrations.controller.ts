@@ -34,6 +34,18 @@ export class RegistrationsController {
       next(err);
     }
   }
+
+  async cancel(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      registerEventSchema.parse(req.body ?? {});
+      const registrationId = req.params.id;
+      const studentId = req.user!.id;
+      const result = await registrationsService.cancelRegistration(registrationId, studentId);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const registrationsController = new RegistrationsController();

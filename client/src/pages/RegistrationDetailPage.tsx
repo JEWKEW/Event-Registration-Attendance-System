@@ -6,6 +6,8 @@ interface RegistrationDetail {
   id: string;
   status: string;
   registeredAt: string;
+  cancelledAt?: string | null;
+  checkedInAt?: string | null;
   event: {
     id: string;
     title: string;
@@ -13,6 +15,7 @@ interface RegistrationDetail {
     endAt: string;
     location: string;
     effectiveStatus: string;
+    cancelReason?: string | null;
   };
 }
 
@@ -22,6 +25,8 @@ export function RegistrationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelFeedback, setCancelFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const fetchRegistration = useCallback(async () => {
     if (!id) return;
@@ -57,6 +62,39 @@ export function RegistrationDetailPage() {
   useEffect(() => {
     fetchRegistration();
   }, [fetchRegistration]);
+
+  const handleCancel = async () => {
+    if (!registration || isCancelling) return;
+    if (!window.confirm('Cancel your registration for this event?')) return;
+    setIsCancelling(true);
+    setCancelFeedback(null);
+    try {
+      const res = await fetch(`/api/registrations/${registration.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({})
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        setCancelFeedback({ type: 'success', message: 'Registration cancelled. Seat released.' });
+        await fetchRegistration();
+        return;
+      }
+      const code = data?.error?.code;
+      if (code === 'CANCELLATION_CLOSED') {
+        setCancelFeedback({ type: 'error', message: 'Cancellation deadline has passed.' });
+      } else if (code === 'ALREADY_CHECKED_IN') {
+        setCancelFeedback({ type: 'error', message: 'You have already been checked in and cannot cancel.' });
+      } else {
+        setCancelFeedback({ type: 'error', message: data?.error?.message || 'Failed to cancel registration.' });
+      }
+    } catch {
+      setCancelFeedback({ type: 'error', message: 'Something went wrong, try again.' });
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto', fontFamily: 'sans-serif' }}>
@@ -127,14 +165,30 @@ export function RegistrationDetailPage() {
               style={{
                 fontSize: '0.85rem',
                 fontWeight: 600,
-                backgroundColor: '#f0fdf4',
-                color: '#15803d',
+                backgroundColor:
+                  registration.status === 'ACTIVE'
+                    ? '#f0fdf4'
+                    : registration.status === 'CANCELLED_BY_EVENT'
+                      ? '#fef2f2'
+                      : '#f3f4f6',
+                color:
+                  registration.status === 'ACTIVE'
+                    ? '#15803d'
+                    : registration.status === 'CANCELLED_BY_EVENT'
+                      ? '#b91c1c'
+                      : '#4b5563',
                 padding: '0.35rem 0.75rem',
                 borderRadius: '6px',
-                border: '1px solid #bbf7d0'
+                border: `1px solid ${
+                  registration.status === 'ACTIVE'
+                    ? '#bbf7d0'
+                    : registration.status === 'CANCELLED_BY_EVENT'
+                      ? '#fecaca'
+                      : '#d1d5db'
+                }`
               }}
             >
-              ✓ {registration.status}
+              {registration.status === 'ACTIVE' ? `✓ ${registration.status}` : registration.status}
             </span>
           </div>
 
@@ -205,7 +259,24 @@ export function RegistrationDetailPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+            {cancelFeedback && (
+              <div
+                style={{
+                  padding: '0.75rem 1rem',
+                  marginBottom: '1rem',
+                  borderRadius: '6px',
+                  backgroundColor: cancelFeedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
+                  border: `1px solid ${cancelFeedback.type === 'success' ? '#bbf7d0' : '#fecaca'}`,
+                  color: cancelFeedback.type === 'success' ? '#15803d' : '#b91c1c',
+                  fontSize: '0.9rem',
+                  fontWeight: 500
+                }}
+              >
+                {cancelFeedback.message}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
               <Link
                 to={`/events/${registration.event.id}`}
                 style={{
@@ -221,6 +292,25 @@ export function RegistrationDetailPage() {
               >
                 View Event Page →
               </Link>
+              {registration.status === 'ACTIVE' && !registration.checkedInAt && (
+                <button
+                  type="button"
+                  disabled={isCancelling}
+                  onClick={handleCancel}
+                  style={{
+                    padding: '0.6rem 1.2rem',
+                    backgroundColor: '#ffffff',
+                    color: '#dc2626',
+                    border: '1px solid #fecaca',
+                    borderRadius: '6px',
+                    fontWeight: 600,
+                    fontSize: '0.9rem',
+                    cursor: isCancelling ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  {isCancelling ? 'Cancelling…' : 'Cancel Registration'}
+                </button>
+              )}
             </div>
           </div>
         </div>
