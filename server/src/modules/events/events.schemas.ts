@@ -76,3 +76,9 @@ export const updateEventSchema = z
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+// Stub for TDD RED phase (F-10): replaced in implementation commit.
+export const cancelEventSchema = z.object({
+  reason: z.string()
+});
+export type CancelEventInput = z.infer<typeof cancelEventSchema>;

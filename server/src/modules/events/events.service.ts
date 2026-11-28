@@ -417,6 +417,16 @@ export class EventsService {
     });
   }
 
+  // Stub for TDD RED phase (F-10): replaced in implementation commit.
+  async cancelEvent(
+    _eventId: string,
+    _organizerId: string,
+    _reason: string,
+    _hooks?: { beforeCascade?: () => Promise<void> | void }
+  ): Promise<{ event: any; affectedRegistrations: number }> {
+    throw new AppError(500, 'INTERNAL_ERROR', 'Not implemented yet');
+  }
+
   async getOrganizerEvents(organizerId: string) {
     const now = clock.now();
 
