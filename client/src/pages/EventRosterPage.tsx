@@ -13,6 +13,7 @@ interface RosterRegistration {
   id: string;
   status: string;
   registeredAt: string;
+  checkedInAt?: string | null;
   student: RosterStudent;
 }
 
@@ -23,6 +24,8 @@ interface RosterEventHeader {
   activeCount: number;
   status?: string;
   effectiveStatus?: string;
+  startAt?: string;
+  endAt?: string;
   cancelReason?: string | null;
 }
 
@@ -35,6 +38,7 @@ export function EventRosterPage() {
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<'publish' | 'delete' | null>(null);
+  const [checkInBusyId, setCheckInBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -123,6 +127,44 @@ export function EventRosterPage() {
       setActionError('Network error while deleting draft.');
     } finally {
       setActionBusy(null);
+    }
+  };
+
+  const isInCheckInWindow = (() => {
+    if (!event || event.effectiveStatus !== 'PUBLISHED' || !event.startAt || !event.endAt) return false;
+    const nowMs = Date.now();
+    const startMs = new Date(event.startAt).getTime() - 60 * 60 * 1000;
+    const endMs = new Date(event.endAt).getTime();
+    return nowMs >= startMs && nowMs <= endMs;
+  })();
+
+  const handleToggleCheckIn = async (reg: RosterRegistration) => {
+    setCheckInBusyId(reg.id);
+    setActionError(null);
+    setActionNotice(null);
+    const isCheckedIn = Boolean(reg.checkedInAt);
+    try {
+      const res = await fetch(`/api/registrations/${reg.id}/check-in`, {
+        method: isCheckedIn ? 'DELETE' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        ...(isCheckedIn ? {} : { body: JSON.stringify({}) }),
+        credentials: 'include'
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setActionError(data?.error?.message || 'Check-in action failed.');
+        return;
+      }
+      setRegistrations((prev) =>
+        prev.map((item) =>
+          item.id === reg.id ? { ...item, checkedInAt: data?.registration?.checkedInAt ?? null } : item
+        )
+      );
+      setActionNotice(isCheckedIn ? `Check-in undone for ${reg.student.displayName}.` : `${reg.student.displayName} checked in.`);
+    } catch {
+      setActionError('Network error while updating check-in.');
+    } finally {
+      setCheckInBusyId(null);
     }
   };
 
@@ -305,6 +347,8 @@ export function EventRosterPage() {
                     <th style={{ padding: '0.75rem 1rem' }}>Student No.</th>
                     <th style={{ padding: '0.75rem 1rem' }}>Email</th>
                     <th style={{ padding: '0.75rem 1rem' }}>Registered At</th>
+                    <th style={{ padding: '0.75rem 1rem' }}>Attendance</th>
+                    <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>Check-In</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -324,6 +368,53 @@ export function EventRosterPage() {
                       </td>
                       <td style={{ padding: '1rem', color: '#4b5563', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
                         {formatBangkokDate(reg.registeredAt)}
+                      </td>
+                      <td style={{ padding: '1rem', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
+                        {reg.checkedInAt ? (
+                          <span style={{ color: '#15803d', fontWeight: 600 }}>
+                            ✓ {formatBangkokDate(reg.checkedInAt)}
+                          </span>
+                        ) : (
+                          <span style={{ color: '#6b7280' }}>Not checked in</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '1rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          disabled={!isInCheckInWindow || checkInBusyId === reg.id}
+                          title={
+                            isInCheckInWindow
+                              ? reg.checkedInAt
+                                ? 'Undo check-in'
+                                : 'Check student in'
+                              : 'Check-in opens 60 min before start until event ends'
+                          }
+                          onClick={() => handleToggleCheckIn(reg)}
+                          style={{
+                            padding: '0.35rem 0.75rem',
+                            backgroundColor: !isInCheckInWindow
+                              ? '#f3f4f6'
+                              : reg.checkedInAt
+                                ? '#ffffff'
+                                : '#16a34a',
+                            color: !isInCheckInWindow
+                              ? '#9ca3af'
+                              : reg.checkedInAt
+                                ? '#b45309'
+                                : '#ffffff',
+                            border: reg.checkedInAt && isInCheckInWindow ? '1px solid #fcd34d' : '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontSize: '0.8rem',
+                            fontWeight: 600,
+                            cursor: !isInCheckInWindow || checkInBusyId === reg.id ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          {checkInBusyId === reg.id
+                            ? 'Saving…'
+                            : reg.checkedInAt
+                              ? 'Undo'
+                              : 'Check in'}
+                        </button>
                       </td>
                     </tr>
                   ))}
