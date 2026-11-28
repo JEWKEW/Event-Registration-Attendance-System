@@ -115,3 +115,24 @@ export function checkCancellationEligibility(
 
   return { ok: true };
 }
+
+export type CheckInAction = 'CHECK_IN' | 'UNDO';
+export type CheckInDecision =
+  | { ok: true }
+  | {
+      ok: false;
+      code: 'EVENT_NOT_OPEN' | 'INVALID_TRANSITION' | 'CHECKIN_WINDOW_CLOSED' | 'ALREADY_CHECKED_IN';
+      message: string;
+    };
+
+/**
+ * Stub for TDD RED phase (F-13): replaced in implementation commit.
+ */
+export function checkCheckInEligibility(
+  _event: { status: string; startAt: Date; endAt: Date },
+  _registration: { status: string; checkedInAt: Date | null },
+  _action: CheckInAction,
+  _now: Date
+): CheckInDecision {
+  return { ok: true };
+}
