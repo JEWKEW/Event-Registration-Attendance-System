@@ -398,6 +398,7 @@ export class EventsService {
         id: r.id,
         status: r.status,
         registeredAt: r.registered_at.toISOString(),
+        checkedInAt: r.checked_in_at?.toISOString() ?? null,
         student: {
           id: r.student.id,
           displayName: r.student.display_name,

@@ -6,6 +6,7 @@ import { deriveEffectiveStatus } from '../events/events.validator.js';
 import { RegistrationStatus, EventStatus, Prisma } from '@prisma/client';
 import {
   checkCancellationEligibility,
+  checkCheckInEligibility,
   checkRegistrationEligibility
 } from './registrations.validator.js';
 
@@ -295,6 +296,143 @@ export class RegistrationsService {
         }
       };
     });
+  }
+
+  /**
+   * Organizer checks in an ACTIVE registration within the check-in window (F-13, BR-07, BR-16).
+   * Uses conditional update (checked_in_at IS NULL) so concurrent check-ins succeed at most once.
+   */
+  async checkInRegistration(registrationId: string, organizerId: string) {
+    if (!isValidUuid(registrationId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+    }
+
+    const existing = await prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: { event: true }
+    });
+
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+    }
+
+    if (existing.event.organizer_id !== organizerId) {
+      throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own the event for this registration.');
+    }
+
+    const now = clock.now();
+    const decision = checkCheckInEligibility(
+      {
+        status: existing.event.status,
+        startAt: existing.event.start_at,
+        endAt: existing.event.end_at
+      },
+      {
+        status: existing.status,
+        checkedInAt: existing.checked_in_at
+      },
+      'CHECK_IN',
+      now
+    );
+
+    if (!decision.ok) {
+      throw new AppError(409, decision.code, decision.message);
+    }
+
+    const result = await prisma.registration.updateMany({
+      where: {
+        id: registrationId,
+        status: RegistrationStatus.ACTIVE,
+        checked_in_at: null
+      },
+      data: {
+        checked_in_at: now,
+        checked_in_by: organizerId
+      }
+    });
+
+    if (result.count === 0) {
+      throw new AppError(409, 'ALREADY_CHECKED_IN', 'This registration is already checked in.');
+    }
+
+    return {
+      registration: {
+        id: existing.id,
+        eventId: existing.event_id,
+        studentId: existing.student_id,
+        status: existing.status,
+        checkedInAt: now.toISOString(),
+        checkedInBy: organizerId
+      }
+    };
+  }
+
+  /**
+   * Organizer undoes a check-in within the check-in window (F-13, BR-07, BR-17).
+   */
+  async undoCheckInRegistration(registrationId: string, organizerId: string) {
+    if (!isValidUuid(registrationId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+    }
+
+    const existing = await prisma.registration.findUnique({
+      where: { id: registrationId },
+      include: { event: true }
+    });
+
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Registration not found.');
+    }
+
+    if (existing.event.organizer_id !== organizerId) {
+      throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own the event for this registration.');
+    }
+
+    const now = clock.now();
+    const decision = checkCheckInEligibility(
+      {
+        status: existing.event.status,
+        startAt: existing.event.start_at,
+        endAt: existing.event.end_at
+      },
+      {
+        status: existing.status,
+        checkedInAt: existing.checked_in_at
+      },
+      'UNDO',
+      now
+    );
+
+    if (!decision.ok) {
+      throw new AppError(409, decision.code, decision.message);
+    }
+
+    const result = await prisma.registration.updateMany({
+      where: {
+        id: registrationId,
+        status: RegistrationStatus.ACTIVE,
+        checked_in_at: { not: null }
+      },
+      data: {
+        checked_in_at: null,
+        checked_in_by: null
+      }
+    });
+
+    if (result.count === 0) {
+      throw new AppError(409, 'INVALID_TRANSITION', 'This registration is not currently checked in.');
+    }
+
+    return {
+      registration: {
+        id: existing.id,
+        eventId: existing.event_id,
+        studentId: existing.student_id,
+        status: existing.status,
+        checkedInAt: null,
+        checkedInBy: null
+      }
+    };
   }
 }
 

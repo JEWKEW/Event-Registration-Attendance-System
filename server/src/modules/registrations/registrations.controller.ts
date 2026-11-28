@@ -46,6 +46,26 @@ export class RegistrationsController {
       next(err);
     }
   }
+
+  async checkIn(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      registerEventSchema.parse(req.body ?? {});
+      const result = await registrationsService.checkInRegistration(req.params.id, req.user!.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async undoCheckIn(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      registerEventSchema.parse(req.body ?? {});
+      const result = await registrationsService.undoCheckInRegistration(req.params.id, req.user!.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const registrationsController = new RegistrationsController();
