@@ -36,4 +36,43 @@ export const createEventSchema = z
 
 export const emptyStrictBodySchema = z.object({}).strict();
 
+export const updateEventSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(3, 'title must be at least 3 characters')
+      .max(120, 'title must be at most 120 characters')
+      .optional(),
+    description: z
+      .string()
+      .max(2000, 'description must be at most 2000 characters')
+      .optional(),
+    category: z
+      .nativeEnum(EventCategory, {
+        errorMap: () => ({ message: 'Invalid event category' })
+      })
+      .optional(),
+    location: z
+      .string()
+      .trim()
+      .min(1, 'location is required')
+      .max(200, 'location must be at most 200 characters')
+      .optional(),
+    startAt: z.string().datetime({ offset: true }).optional(),
+    endAt: z.string().datetime({ offset: true }).optional(),
+    registrationDeadline: z.string().datetime({ offset: true }).optional(),
+    capacity: z
+      .number()
+      .int('capacity must be an integer')
+      .min(1, 'capacity must be between 1 and 1000')
+      .max(1000, 'capacity must be between 1 and 1000')
+      .optional()
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one updatable field is required'
+  });
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

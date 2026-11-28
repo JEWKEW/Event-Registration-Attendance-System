@@ -147,3 +147,113 @@ export function assertTransition(
       };
   }
 }
+
+export interface EventForPatchValidation {
+  status: EventStatus | string;
+  startAt: Date;
+  endAt: Date;
+  registrationDeadline: Date;
+  capacity: number;
+}
+
+export interface EventPatchInput {
+  startAt?: string | Date;
+  endAt?: string | Date;
+  registrationDeadline?: string | Date;
+  capacity?: number;
+}
+
+export type PatchValidationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      statusCode: 400 | 409;
+      code: 'VALIDATION_ERROR' | 'INVALID_TRANSITION' | 'FIELD_LOCKED' | 'CAPACITY_BELOW_REGISTERED';
+      message: string;
+      details?: ValidationErrorDetail[];
+    };
+
+/**
+ * Pure rule function for F-09 PATCH /api/events/:id (BR-01, BR-02, BR-11, BR-12, Hazard #3).
+ */
+export function validateEventPatch(
+  event: EventForPatchValidation,
+  patch: EventPatchInput,
+  activeCount: number,
+  now: Date
+): PatchValidationResult {
+  const effectiveStatus = deriveEffectiveStatus({ status: event.status, endAt: event.endAt }, now);
+  const transition = assertTransition(event.status, effectiveStatus, 'EDIT');
+  if (!transition.ok) {
+    return {
+      ok: false,
+      statusCode: 409,
+      code: 'INVALID_TRANSITION',
+      message: transition.message
+    };
+  }
+
+  const nextStart = patch.startAt !== undefined ? new Date(patch.startAt) : event.startAt;
+  const nextEnd = patch.endAt !== undefined ? new Date(patch.endAt) : event.endAt;
+  const nextDeadline =
+    patch.registrationDeadline !== undefined
+      ? new Date(patch.registrationDeadline)
+      : event.registrationDeadline;
+  const nextCapacity = patch.capacity !== undefined ? patch.capacity : event.capacity;
+
+  const startChanged = nextStart.getTime() !== event.startAt.getTime();
+  const endChanged = nextEnd.getTime() !== event.endAt.getTime();
+
+  // BR-12 / Hazard #3: startAt & endAt are locked once >= 1 ACTIVE registration exists
+  if (activeCount >= 1 && (startChanged || endChanged)) {
+    return {
+      ok: false,
+      statusCode: 409,
+      code: 'FIELD_LOCKED',
+      message: 'startAt and endAt cannot be changed once students have active registrations.'
+    };
+  }
+
+  // BR-01 capacity bounds
+  if (!Number.isInteger(nextCapacity) || nextCapacity < 1 || nextCapacity > 1000) {
+    return {
+      ok: false,
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'Capacity validation failed',
+      details: [{ field: 'capacity', issue: 'capacity must be between 1 and 1000' }]
+    };
+  }
+
+  // BR-02 merged schedule ordering (+ future start if PUBLISHED and startAt changed)
+  const scheduleIssues = validateSchedule(
+    {
+      startAt: nextStart,
+      endAt: nextEnd,
+      registrationDeadline: nextDeadline
+    },
+    now,
+    { requireFutureStart: event.status === EventStatus.PUBLISHED && startChanged }
+  );
+  if (scheduleIssues.length > 0) {
+    return {
+      ok: false,
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'Schedule validation failed',
+      details: scheduleIssues
+    };
+  }
+
+  // BR-11 capacity cannot drop below active registration count
+  if (nextCapacity < activeCount) {
+    return {
+      ok: false,
+      statusCode: 409,
+      code: 'CAPACITY_BELOW_REGISTERED',
+      message: `Capacity cannot be less than the current active registrations (${activeCount}).`
+    };
+  }
+
+  return { ok: true };
+}

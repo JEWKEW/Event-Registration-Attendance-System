@@ -1,10 +1,11 @@
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { clock } from '../../lib/clock.js';
-import { CreateEventInput } from './events.schemas.js';
+import { CreateEventInput, UpdateEventInput } from './events.schemas.js';
 import {
   assertTransition,
   deriveEffectiveStatus,
+  validateEventPatch,
   validateSchedule
 } from './events.validator.js';
 import { EventStatus, RegistrationStatus, UserRole } from '@prisma/client';
@@ -302,6 +303,118 @@ export class EventsService {
     }
 
     await prisma.event.delete({ where: { id: eventId } });
+  }
+
+  /**
+   * Edits an organizer's own DRAFT or active PUBLISHED event inside a FOR UPDATE transaction
+   * so capacity changes cannot race with concurrent student registrations (F-09, BR-11, BR-12).
+   */
+  async updateEvent(eventId: string, organizerId: string, patch: UpdateEventInput) {
+    if (!isValidUuid(eventId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<
+        Array<{
+          id: string;
+          organizer_id: string;
+          title: string;
+          description: string;
+          category: string;
+          location: string;
+          start_at: Date;
+          end_at: Date;
+          registration_deadline: Date;
+          capacity: number;
+          status: EventStatus;
+          published_at: Date | null;
+        }>
+      >`SELECT id, organizer_id, title, description, category, location, start_at, end_at, registration_deadline, capacity, status, published_at FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
+
+      if (rows.length === 0) {
+        throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+      }
+
+      const event = rows[0];
+      if (event.organizer_id !== organizerId) {
+        throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own this event.');
+      }
+
+      const activeCount = await tx.registration.count({
+        where: {
+          event_id: eventId,
+          status: RegistrationStatus.ACTIVE
+        }
+      });
+
+      const now = clock.now();
+      const validation = validateEventPatch(
+        {
+          status: event.status,
+          startAt: event.start_at,
+          endAt: event.end_at,
+          registrationDeadline: event.registration_deadline,
+          capacity: event.capacity
+        },
+        patch,
+        activeCount,
+        now
+      );
+
+      if (!validation.ok) {
+        throw new AppError(
+          validation.statusCode,
+          validation.code,
+          validation.message,
+          validation.details ?? []
+        );
+      }
+
+      const updated = await tx.event.update({
+        where: { id: eventId },
+        data: {
+          ...(patch.title !== undefined ? { title: patch.title } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.category !== undefined ? { category: patch.category } : {}),
+          ...(patch.location !== undefined ? { location: patch.location } : {}),
+          ...(patch.startAt !== undefined ? { start_at: new Date(patch.startAt) } : {}),
+          ...(patch.endAt !== undefined ? { end_at: new Date(patch.endAt) } : {}),
+          ...(patch.registrationDeadline !== undefined
+            ? { registration_deadline: new Date(patch.registrationDeadline) }
+            : {}),
+          ...(patch.capacity !== undefined ? { capacity: patch.capacity } : {}),
+          updated_at: now
+        }
+      });
+
+      const effectiveStatus = deriveEffectiveStatus(updated, now);
+      const remainingSeats = Math.max(0, updated.capacity - activeCount);
+      const registrationOpen =
+        effectiveStatus === 'PUBLISHED' &&
+        now.getTime() <= updated.registration_deadline.getTime() &&
+        remainingSeats > 0;
+
+      return {
+        id: updated.id,
+        organizerId: updated.organizer_id,
+        title: updated.title,
+        description: updated.description,
+        category: updated.category,
+        location: updated.location,
+        startAt: updated.start_at.toISOString(),
+        endAt: updated.end_at.toISOString(),
+        registrationDeadline: updated.registration_deadline.toISOString(),
+        capacity: updated.capacity,
+        status: updated.status,
+        effectiveStatus,
+        publishedAt: updated.published_at?.toISOString() ?? null,
+        updatedAt: updated.updated_at.toISOString(),
+        activeCount,
+        remainingSeats,
+        registrationOpen
+      };
+    });
   }
 
   async getOrganizerEvents(organizerId: string) {
