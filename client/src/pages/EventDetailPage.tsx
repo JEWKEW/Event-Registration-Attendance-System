@@ -36,6 +36,7 @@ export function EventDetailPage() {
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [registerFeedback, setRegisterFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const fetchEvent = useCallback(async () => {
@@ -135,6 +136,55 @@ export function EventDetailPage() {
       setRegisterFeedback({ type: 'error', message: 'Something went wrong, try again.' });
     } finally {
       setIsRegistering(false);
+    }
+  };
+
+  const handleCancelRegistration = async () => {
+    if (!myRegistration || isCancelling) return;
+    if (!window.confirm('Are you sure you want to cancel your registration for this event?')) return;
+    setIsCancelling(true);
+    setRegisterFeedback(null);
+
+    try {
+      const res = await fetch(`/api/registrations/${myRegistration.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({})
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.ok) {
+        setMyRegistration(null);
+        setEvent((prev) =>
+          prev && data?.event
+            ? {
+                ...prev,
+                activeCount: data.event.activeCount,
+                remainingSeats: data.event.remainingSeats,
+                registrationOpen:
+                  prev.effectiveStatus === 'PUBLISHED' &&
+                  data.event.remainingSeats > 0 &&
+                  Date.now() <= new Date(prev.registrationDeadline).getTime()
+              }
+            : prev
+        );
+        setRegisterFeedback({ type: 'success', message: 'Your registration has been cancelled.' });
+        return;
+      }
+
+      const code = data?.error?.code;
+      if (code === 'CANCELLATION_CLOSED') {
+        setRegisterFeedback({ type: 'error', message: 'Cancellation deadline has passed.' });
+      } else if (code === 'ALREADY_CHECKED_IN') {
+        setRegisterFeedback({ type: 'error', message: 'You have already been checked in and cannot cancel.' });
+      } else {
+        setRegisterFeedback({ type: 'error', message: data?.error?.message || 'Failed to cancel registration.' });
+      }
+    } catch {
+      setRegisterFeedback({ type: 'error', message: 'Something went wrong, try again.' });
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -315,17 +365,36 @@ export function EventDetailPage() {
                     Registered on {formatBangkokDate(myRegistration.registeredAt)}
                   </div>
                 </div>
-                <Link
-                  to={`/registrations/${myRegistration.id}`}
-                  style={{
-                    color: '#15803d',
-                    textDecoration: 'underline',
-                    fontSize: '0.9rem',
-                    fontWeight: 500
-                  }}
-                >
-                  View registration →
-                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <Link
+                    to={`/registrations/${myRegistration.id}`}
+                    style={{
+                      color: '#15803d',
+                      textDecoration: 'underline',
+                      fontSize: '0.9rem',
+                      fontWeight: 500
+                    }}
+                  >
+                    View registration →
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={isCancelling}
+                    onClick={handleCancelRegistration}
+                    style={{
+                      padding: '0.45rem 0.9rem',
+                      backgroundColor: '#ffffff',
+                      color: '#dc2626',
+                      border: '1px solid #fecaca',
+                      borderRadius: '6px',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: isCancelling ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    {isCancelling ? 'Cancelling…' : 'Cancel Registration'}
+                  </button>
+                </div>
               </div>
             ) : event.remainingSeats === 0 ? (
               <button
