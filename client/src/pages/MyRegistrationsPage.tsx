@@ -13,6 +13,7 @@ interface RegistrationItem {
     endAt: string;
     location: string;
     effectiveStatus: string;
+    cancelReason?: string | null;
   };
 }
 
@@ -173,6 +174,11 @@ export function MyRegistrationsPage() {
                   <span>📅 {formatBangkokDate(reg.event.startAt)}</span>
                   <span>📍 {reg.event.location}</span>
                 </div>
+                {reg.status === 'CANCELLED_BY_EVENT' && reg.event.cancelReason && (
+                  <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#991b1b' }}>
+                    <strong>Cancelled by organizer:</strong> {reg.event.cancelReason}
+                  </div>
+                )}
               </div>
 
               <div>

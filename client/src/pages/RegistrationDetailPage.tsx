@@ -223,6 +223,12 @@ export function RegistrationDetailPage() {
             </div>
           </div>
 
+          {registration.status === 'CANCELLED_BY_EVENT' && registration.event.cancelReason && (
+            <div style={{ padding: '0.85rem 1rem', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', marginBottom: '1.5rem', color: '#991b1b', fontSize: '0.9rem' }}>
+              <strong>Cancelled by organizer:</strong> {registration.event.cancelReason}
+            </div>
+          )}
+
           <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '1.5rem' }}>
             <h3 style={{ margin: '0 0 1rem 0', color: '#111827', fontSize: '1.2rem' }}>
               Event Information
