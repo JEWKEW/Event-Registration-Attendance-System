@@ -290,42 +290,61 @@ export function EventRosterPage() {
               </div>
             )}
 
-            {event.effectiveStatus === 'DRAFT' && (
+            {(event.effectiveStatus === 'DRAFT' || event.effectiveStatus === 'PUBLISHED') && (
               <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f3f4f6', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={actionBusy !== null}
-                  onClick={handlePublishDraft}
+                <Link
+                  to={`/organizer/events/${event.id}/edit`}
                   style={{
                     padding: '0.5rem 1rem',
-                    backgroundColor: actionBusy ? '#93c5fd' : '#16a34a',
-                    color: '#ffffff',
-                    border: 'none',
+                    backgroundColor: '#eff6ff',
+                    color: '#1d4ed8',
+                    border: '1px solid #bfdbfe',
                     borderRadius: '6px',
-                    cursor: actionBusy ? 'not-allowed' : 'pointer',
+                    textDecoration: 'none',
                     fontWeight: 600,
                     fontSize: '0.9rem'
                   }}
                 >
-                  {actionBusy === 'publish' ? 'Publishing…' : 'Publish Event'}
-                </button>
-                <button
-                  type="button"
-                  disabled={actionBusy !== null}
-                  onClick={handleDeleteDraft}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    backgroundColor: '#ffffff',
-                    color: '#dc2626',
-                    border: '1px solid #fecaca',
-                    borderRadius: '6px',
-                    cursor: actionBusy ? 'not-allowed' : 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.9rem'
-                  }}
-                >
-                  {actionBusy === 'delete' ? 'Deleting…' : 'Delete Draft'}
-                </button>
+                  Edit Event
+                </Link>
+                {event.effectiveStatus === 'DRAFT' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={actionBusy !== null}
+                      onClick={handlePublishDraft}
+                      style={{
+                        padding: '0.5rem 1rem',
+                        backgroundColor: actionBusy ? '#93c5fd' : '#16a34a',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: actionBusy ? 'not-allowed' : 'pointer',
+                        fontWeight: 600,
+                        fontSize: '0.9rem'
+                      }}
+                    >
+                      {actionBusy === 'publish' ? 'Publishing…' : 'Publish Event'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionBusy !== null}
+                      onClick={handleDeleteDraft}
+                      style={{
+                        padding: '0.5rem 1rem',
+                        backgroundColor: '#ffffff',
+                        color: '#dc2626',
+                        border: '1px solid #fecaca',
+                        borderRadius: '6px',
+                        cursor: actionBusy ? 'not-allowed' : 'pointer',
+                        fontWeight: 600,
+                        fontSize: '0.9rem'
+                      }}
+                    >
+                      {actionBusy === 'delete' ? 'Deleting…' : 'Delete Draft'}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
