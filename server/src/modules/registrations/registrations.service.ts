@@ -120,6 +120,11 @@ export class RegistrationsService {
 
         const event = events[0];
 
+        // BR-09 / F-06 v1.1 (Hazard #1): DRAFT events are invisible to students -> 404 NOT_FOUND
+        if (event.status === EventStatus.DRAFT) {
+          throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+        }
+
         // Active registrations count in transaction
         const activeCount = await tx.registration.count({
           where: {

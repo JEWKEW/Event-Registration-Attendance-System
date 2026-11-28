@@ -154,8 +154,22 @@ export function OrganizerEventsPage() {
                         borderRadius: '9999px',
                         fontSize: '0.75rem',
                         fontWeight: 600,
-                        backgroundColor: evt.effectiveStatus === 'COMPLETED' ? '#f3f4f6' : '#dcfce7',
-                        color: evt.effectiveStatus === 'COMPLETED' ? '#4b5563' : '#166534'
+                        backgroundColor:
+                          evt.effectiveStatus === 'DRAFT'
+                            ? '#fef3c7'
+                            : evt.effectiveStatus === 'CANCELLED'
+                              ? '#fee2e2'
+                              : evt.effectiveStatus === 'COMPLETED'
+                                ? '#f3f4f6'
+                                : '#dcfce7',
+                        color:
+                          evt.effectiveStatus === 'DRAFT'
+                            ? '#92400e'
+                            : evt.effectiveStatus === 'CANCELLED'
+                              ? '#991b1b'
+                              : evt.effectiveStatus === 'COMPLETED'
+                                ? '#4b5563'
+                                : '#166534'
                       }}
                     >
                       {evt.effectiveStatus}

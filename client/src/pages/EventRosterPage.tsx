@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { formatBangkokDate } from '../lib/formatDate';
 
 interface RosterStudent {
@@ -21,15 +21,22 @@ interface RosterEventHeader {
   title: string;
   capacity: number;
   activeCount: number;
+  status?: string;
+  effectiveStatus?: string;
+  cancelReason?: string | null;
 }
 
 export function EventRosterPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [event, setEvent] = useState<RosterEventHeader | null>(null);
   const [registrations, setRegistrations] = useState<RosterRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<'publish' | 'delete' | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const fetchRoster = useCallback(async () => {
     if (!id) return;
@@ -68,6 +75,56 @@ export function EventRosterPage() {
   useEffect(() => {
     fetchRoster();
   }, [fetchRoster]);
+
+  const handlePublishDraft = async () => {
+    if (!id) return;
+    setActionBusy('publish');
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await fetch(`/api/events/${id}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+        credentials: 'include'
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        const detailMsg = data?.error?.details?.map((d: any) => `${d.field}: ${d.issue}`).join('; ');
+        setActionError(detailMsg || data?.error?.message || 'Failed to publish draft.');
+        return;
+      }
+      setActionNotice('Event published successfully.');
+      await fetchRoster();
+    } catch {
+      setActionError('Network error while publishing event.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleDeleteDraft = async () => {
+    if (!id) return;
+    if (!window.confirm('Delete this draft event permanently?')) return;
+    setActionBusy('delete');
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/events/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setActionError(data?.error?.message || 'Failed to delete draft.');
+        return;
+      }
+      navigate('/organizer/events');
+    } catch {
+      setActionError('Network error while deleting draft.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', fontFamily: 'sans-serif' }}>
@@ -126,9 +183,40 @@ export function EventRosterPage() {
           <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '1.5rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', color: '#6b7280', letterSpacing: '0.05em' }}>
-                  Event Roster
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', color: '#6b7280', letterSpacing: '0.05em' }}>
+                    Event Roster
+                  </span>
+                  {event.effectiveStatus && (
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        padding: '0.2rem 0.55rem',
+                        borderRadius: '9999px',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        backgroundColor:
+                          event.effectiveStatus === 'DRAFT'
+                            ? '#fef3c7'
+                            : event.effectiveStatus === 'CANCELLED'
+                              ? '#fee2e2'
+                              : event.effectiveStatus === 'COMPLETED'
+                                ? '#f3f4f6'
+                                : '#dcfce7',
+                        color:
+                          event.effectiveStatus === 'DRAFT'
+                            ? '#92400e'
+                            : event.effectiveStatus === 'CANCELLED'
+                              ? '#991b1b'
+                              : event.effectiveStatus === 'COMPLETED'
+                                ? '#4b5563'
+                                : '#166534'
+                      }}
+                    >
+                      {event.effectiveStatus}
+                    </span>
+                  )}
+                </div>
                 <h2 style={{ margin: '0.25rem 0 0 0', color: '#111827' }}>{event.title}</h2>
               </div>
               <div
@@ -148,6 +236,56 @@ export function EventRosterPage() {
                 </div>
               </div>
             </div>
+
+            {actionError && (
+              <div style={{ marginTop: '1rem', padding: '0.75rem', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '6px', fontSize: '0.9rem' }}>
+                {actionError}
+              </div>
+            )}
+            {actionNotice && (
+              <div style={{ marginTop: '1rem', padding: '0.75rem', backgroundColor: '#dcfce7', color: '#166534', borderRadius: '6px', fontSize: '0.9rem' }}>
+                {actionNotice}
+              </div>
+            )}
+
+            {event.effectiveStatus === 'DRAFT' && (
+              <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f3f4f6', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  disabled={actionBusy !== null}
+                  onClick={handlePublishDraft}
+                  style={{
+                    padding: '0.5rem 1rem',
+                    backgroundColor: actionBusy ? '#93c5fd' : '#16a34a',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: actionBusy ? 'not-allowed' : 'pointer',
+                    fontWeight: 600,
+                    fontSize: '0.9rem'
+                  }}
+                >
+                  {actionBusy === 'publish' ? 'Publishing…' : 'Publish Event'}
+                </button>
+                <button
+                  type="button"
+                  disabled={actionBusy !== null}
+                  onClick={handleDeleteDraft}
+                  style={{
+                    padding: '0.5rem 1rem',
+                    backgroundColor: '#ffffff',
+                    color: '#dc2626',
+                    border: '1px solid #fecaca',
+                    borderRadius: '6px',
+                    cursor: actionBusy ? 'not-allowed' : 'pointer',
+                    fontWeight: 600,
+                    fontSize: '0.9rem'
+                  }}
+                >
+                  {actionBusy === 'delete' ? 'Deleting…' : 'Delete Draft'}
+                </button>
+              </div>
+            )}
           </div>
 
           {registrations.length === 0 ? (
