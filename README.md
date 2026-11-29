@@ -3,7 +3,7 @@
 Campus Event Registration & Attendance System for KMUTT student activity events (clubs / faculties).  
 Built for **CPE 334 Software Engineering** — Group `EN-050_P3` (Yotsapoom Liupolvanish `67070503493` & Yoswat Amornvitkijvecha `67070503494`).
 
-- **Releases:** `v0.1.0` (Sprint 1 baseline) · `v0.2.0` (Sprint 2 complete) · `v0.3.0-rc.1` (Deliverable 2 Integrated Candidate with `F-14` Event Attendance Summary)
+- **Releases:** `v0.1.0` (Sprint 1 baseline) · `v0.2.0` (Sprint 2 complete) · `v0.3.0-rc.1` (Deliverable 2 Integrated Candidate with `F-14`) · `v0.3.1` (Lab 7 maintenance release: `BR-02` 15-minute advance registration cutoff, CR #64)
 - **Live Cloud Run Deployment:** https://sd74cc9ff-4d7hbszvwq-as.a.run.app (`/api/health` and `/api/ready`)
 - **Engineering Contracts & Sprint Plans:** [`docs/sprints/plan.md`](docs/sprints/plan.md), [`docs/sprints/sprint-2/README.md`](docs/sprints/sprint-2/README.md), [`docs/sprints/sprint-3/README.md`](docs/sprints/sprint-3/README.md)
 
@@ -72,7 +72,7 @@ All seed accounts use the password defined in `SEED_DEMO_PASSWORD` in your `.env
 
 ## Automated Tests & Deployment
 
-Run the full automated suite (unit + PostgreSQL 16 API/DB integration — **30 test files, 124 tests** in `v0.3.0-rc.1`):
+Run the full automated suite (unit + PostgreSQL 16 API/DB integration — **30 test files, 126 tests** in `v0.3.1`):
 
 ```bash
 # Build server TypeScript + client Vite bundle
