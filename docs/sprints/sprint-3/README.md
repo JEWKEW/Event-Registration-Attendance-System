@@ -10,12 +10,12 @@
 
 ## 1. Contract Index & Status at Deliverable 2 Checkpoint
 
-| Contract | Feature | Requirements | AC | Tests | Target for D2 (`v0.3.0-rc.1`) | Final Target (`v1.0.0`) |
-|---|---|---|---|---|---|---|
-| [F-14](F-14-event-summary.md) | Event attendance summary *(Featured TDD #3)* | `FR-20`, `BR-07`, `BR-18` | `AC-77`–`AC-82` | `TEST-98`–`TEST-104` | **Implemented & Tested** (API + rule + UI) | Accepted in `v1.0.0` |
-| [F-15](F-15-organizer-dashboard.md) | Organizer dashboard | `FR-21`, `BR-07`, `BR-18` | `AC-83`–`AC-86` | `TEST-105`–`TEST-109` | **Specified** (contract committed) | 30 Nov / before 13 Dec |
-| [F-16](F-16-student-history.md) | Student attendance history | `FR-22`, `BR-08`, `BR-18` | `AC-87`–`AC-90` | `TEST-110`–`TEST-114` | **Specified** (contract committed) | 12 Dec |
-| [F-17](F-17-hardening.md) | Hardening, load test & final verification | `NFR-02`, `NFR-03`, `NFR-07`, `NFR-10`, `NFR-12` | `AC-91`–`AC-95` | `TEST-115`–`TEST-120`, `M-04` | **Specified** (contract committed) | 13 Dec |
+| Contract | Feature | Requirements | AC | Tests | D2 Evidence (`v0.3.0-rc.1`) | Status at D2 | Final Target (`v1.0.0`) |
+|---|---|---|---|---|---|---|---|
+| [F-14](F-14-event-summary.md) | Event attendance summary *(Featured TDD #3)* | `FR-20`, `BR-07`, `BR-18` | `AC-77`–`AC-82` | `TEST-98`–`TEST-104` | Contract `d93fdbc` · RED `b0af6fa` · GREEN `397846f` · PR `#62` (`b701fac`, `@Decaa0`) · CI `46235884337` (124/124) | **Tested** (API + `BR-18` + UI) | Accepted in `v1.0.0` |
+| [F-15](F-15-organizer-dashboard.md) | Organizer dashboard | `FR-21`, `BR-07`, `BR-18` | `AC-83`–`AC-86` | `TEST-105`–`TEST-109` | Contract `d93fdbc` (Issue `#50`) | **Specified** | 30 Nov / before 13 Dec |
+| [F-16](F-16-student-history.md) | Student attendance history | `FR-22`, `BR-08`, `BR-18` | `AC-87`–`AC-90` | `TEST-110`–`TEST-114` | Contract `d93fdbc` (Issue `#51`) | **Specified** | 12 Dec |
+| [F-17](F-17-hardening.md) | Hardening, load test & final verification | `NFR-02`, `NFR-03`, `NFR-07`, `NFR-10`, `NFR-12` | `AC-91`–`AC-95` | `TEST-115`–`TEST-120`, `M-04` | Contract `d93fdbc` (Issue `#52`) | **Specified** | 13 Dec |
 
 ---
 

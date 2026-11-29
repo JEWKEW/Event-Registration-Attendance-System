@@ -1,7 +1,11 @@
 # KMUTT Event Registration & Attendance System
 
 Campus Event Registration & Attendance System for KMUTT student activity events (clubs / faculties).  
-Baseline engineering platform and Sprint 1 deliverables for CPE 334.
+Built for **CPE 334 Software Engineering** — Group `EN-050_P3` (Yotsapoom Liupolvanish `67070503493` & Yoswat Amornvitkijvecha `67070503494`).
+
+- **Releases:** `v0.1.0` (Sprint 1 baseline) · `v0.2.0` (Sprint 2 complete) · `v0.3.0-rc.1` (Deliverable 2 Integrated Candidate with `F-14` Event Attendance Summary)
+- **Live Cloud Run Deployment:** https://sd74cc9ff-4d7hbszvwq-as.a.run.app (`/api/health` and `/api/ready`)
+- **Engineering Contracts & Sprint Plans:** [`docs/sprints/plan.md`](docs/sprints/plan.md), [`docs/sprints/sprint-2/README.md`](docs/sprints/sprint-2/README.md), [`docs/sprints/sprint-3/README.md`](docs/sprints/sprint-3/README.md)
 
 ---
 
@@ -57,29 +61,37 @@ All seed accounts use the password defined in `SEED_DEMO_PASSWORD` in your `.env
 
 | Role | Email | Display Name | Student No | Notes |
 |---|---|---|---|---|
-| `ORGANIZER` | `org1@demo.kmutt.test` | Organizer One | — | Owns demo events E-01 to E-04 |
-| `ORGANIZER` | `org2@demo.kmutt.test` | Organizer Two | — | Owns demo event E-05 |
-| `STUDENT` | `stu1@demo.kmutt.test` | Student One | `65000001` | Primary student test account |
-| `STUDENT` | `stu2@demo.kmutt.test` | Student Two | `65000002` | Pre-registered for E-05 |
-| `STUDENT` | `stu3@demo.kmutt.test` | Student Three | `65000003` | Auxiliary student test account |
+| `ORGANIZER` | `org1@demo.kmutt.test` | Organizer One | — | Owns demo events `E-01`–`E-04`, `E-06` (DRAFT), `E-07` (check-in window), `E-08` (CANCELLED), `E-09` (COMPLETED summary) |
+| `ORGANIZER` | `org2@demo.kmutt.test` | Organizer Two | — | Owns demo event `E-05` |
+| `STUDENT` | `stu1@demo.kmutt.test` | Student One | `65000001` | Primary student test account (registered on `E-07`, attended `E-09`) |
+| `STUDENT` | `stu2@demo.kmutt.test` | Student Two | `65000002` | Pre-registered on `E-05`, `E-07`, absent on `E-09` |
+| `STUDENT` | `stu3@demo.kmutt.test` | Student Three | `65000003` | `CANCELLED_BY_EVENT` on `E-08`, self-cancelled on `E-09` |
 | `STUDENT` | `stu4@demo.kmutt.test` | Student Four | `65000004` | Auxiliary student test account |
 
 ---
 
-## Automated Tests
+## Automated Tests & Deployment
 
-Run automated test suites against the isolated test database:
+Run the full automated suite (unit + PostgreSQL 16 API/DB integration — **30 test files, 124 tests** in `v0.3.0-rc.1`):
 
 ```bash
-# Run all unit and API integration tests
+# Build server TypeScript + client Vite bundle
+npm run build
+
+# Run all unit and API/DB integration tests
 npm test
 
-# Run unit tests only (e.g. clock abstraction)
+# Run unit tests only (no database required)
 npm run test:unit
 
 # Run API & database integration tests
 npm run test:api
+
+# Build production multi-stage Docker container
+docker build --build-arg APP_VERSION=v0.3.0-rc.1 --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t kmutt-events:local .
 ```
+
+Production deployments to Google Cloud Run (`asia-southeast1`, service `sd74cc9ff`) run automatically via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) on pushes to `main` (Workload Identity Federation, Artifact Registry push, Cloud Run Job `prisma migrate deploy`, Cloud Run traffic rollout, and `deploy/smoke_test.py`).
 
 ---
 

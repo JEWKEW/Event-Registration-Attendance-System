@@ -17,6 +17,7 @@ eventsRouter.post('/:id/cancel', requireAuth, requireRole(UserRole.ORGANIZER), (
 eventsRouter.patch('/:id', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.updateEvent(req, res, next));
 eventsRouter.delete('/:id', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.deleteEvent(req, res, next));
 eventsRouter.get('/:id/registrations', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.getEventRoster(req, res, next));
+eventsRouter.get('/:id/summary', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.getEventSummary(req, res, next));
 eventsRouter.post('/:id/registrations', requireAuth, requireRole(UserRole.STUDENT), (req, res, next) => registrationsController.register(req, res, next));
 
 // Organizer routes

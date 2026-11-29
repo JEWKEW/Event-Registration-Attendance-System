@@ -99,6 +99,15 @@ export class EventsController {
       next(err);
     }
   }
+
+  async getEventSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await eventsService.getEventSummary(req.params.id, req.user!.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const eventsController = new EventsController();
