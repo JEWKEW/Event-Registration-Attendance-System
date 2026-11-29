@@ -1,4 +1,4 @@
-import type { EventStatus, RegistrationStatus } from '@prisma/client';
+import { EventStatus, RegistrationStatus } from '@prisma/client';
 
 export type DerivedAttendanceStatus =
   | 'ATTENDED'
@@ -34,18 +34,93 @@ export interface AttendanceSummary {
   attendanceRateDisplay: string;
 }
 
+/**
+ * Derives a single registration's attendance status per BR-18:
+ * - CANCELLED / CANCELLED_BY_EVENT remain cancelled (excluded from attendance rate denominator)
+ * - ACTIVE with checkedInAt !== null -> ATTENDED
+ * - ACTIVE with checkedInAt === null and now > event.endAt -> ABSENT
+ * - ACTIVE with checkedInAt === null and now <= event.endAt -> REGISTERED
+ */
 export function deriveAttendanceStatus(
-  _registration: AttendanceRegistrationInput,
-  _event: Pick<AttendanceEventInput, 'endAt'>,
-  _now: Date
+  registration: AttendanceRegistrationInput,
+  event: Pick<AttendanceEventInput, 'endAt'>,
+  now: Date
 ): DerivedAttendanceStatus {
-  throw new Error('NOT_IMPLEMENTED');
+  if (registration.status === RegistrationStatus.CANCELLED) {
+    return 'CANCELLED';
+  }
+  if (registration.status === RegistrationStatus.CANCELLED_BY_EVENT) {
+    return 'CANCELLED_BY_EVENT';
+  }
+  if (registration.checkedInAt !== null) {
+    return 'ATTENDED';
+  }
+  if (now.getTime() > event.endAt.getTime()) {
+    return 'ABSENT';
+  }
+  return 'REGISTERED';
 }
 
+/**
+ * Calculates per-event attendance summary per F-14 & BR-18.
+ * - Finalized only when event.status === 'PUBLISHED' && now > event.endAt.
+ * - Cancelled registrations are always excluded from the attendance-rate denominator.
+ * - Returns attendanceRate: null / attendanceRateDisplay: "N/A" when not finalized or denominator is 0.
+ */
 export function calculateAttendanceSummary(
-  _event: AttendanceEventInput,
-  _registrations: AttendanceRegistrationInput[],
-  _now: Date
+  event: AttendanceEventInput,
+  registrations: AttendanceRegistrationInput[],
+  now: Date
 ): AttendanceSummary {
-  throw new Error('NOT_IMPLEMENTED');
+  const isFinalized =
+    event.status === EventStatus.PUBLISHED && now.getTime() > event.endAt.getTime();
+
+  let activeRegistrations = 0;
+  let selfCancelled = 0;
+  let cancelledByEvent = 0;
+  let checkedIn = 0;
+  let uncheckedActive = 0;
+
+  for (const reg of registrations) {
+    if (reg.status === RegistrationStatus.CANCELLED) {
+      selfCancelled += 1;
+    } else if (reg.status === RegistrationStatus.CANCELLED_BY_EVENT) {
+      cancelledByEvent += 1;
+    } else if (reg.status === RegistrationStatus.ACTIVE) {
+      activeRegistrations += 1;
+      if (reg.checkedInAt !== null) {
+        checkedIn += 1;
+      } else {
+        uncheckedActive += 1;
+      }
+    }
+  }
+
+  const attended = checkedIn;
+  const absent = isFinalized ? uncheckedActive : 0;
+  const denominator = isFinalized ? attended + absent : 0;
+
+  let attendanceRate: number | null = null;
+  let attendanceRateDisplay = 'N/A';
+
+  if (isFinalized && denominator > 0) {
+    attendanceRate = Number(((attended / denominator) * 100).toFixed(1));
+    attendanceRateDisplay = `${attendanceRate.toFixed(1)}%`;
+  }
+
+  return {
+    capacity: event.capacity,
+    activeRegistrations,
+    cancellations: {
+      self: selfCancelled,
+      byEvent: cancelledByEvent,
+      total: selfCancelled + cancelledByEvent
+    },
+    checkedIn,
+    attended,
+    absent,
+    isFinalized,
+    attendanceRate,
+    attendanceRateDisplay
+  };
 }

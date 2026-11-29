@@ -8,6 +8,7 @@ import {
   validateEventPatch,
   validateSchedule
 } from './events.validator.js';
+import { calculateAttendanceSummary } from './attendance.calculator.js';
 import { EventStatus, Prisma, RegistrationStatus, UserRole } from '@prisma/client';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -646,6 +647,64 @@ export class EventsService {
           email: r.student.email
         }
       }))
+    };
+  }
+
+  /**
+   * Per-event attendance summary (F-14, FR-20, BR-07, BR-18).
+   * Accessible only by the owning organizer; returns live counts before endAt
+   * and finalized ATTENDED/ABSENT/attendanceRate after endAt.
+   */
+  async getEventSummary(eventId: string, organizerId: string) {
+    if (!isValidUuid(eventId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    const event = await prisma.event.findUnique({
+      where: { id: eventId }
+    });
+
+    if (!event) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own this event.');
+    }
+
+    const registrations = await prisma.registration.findMany({
+      where: { event_id: eventId },
+      select: {
+        status: true,
+        checked_in_at: true
+      }
+    });
+
+    const now = clock.now();
+    const effectiveStatus = deriveEffectiveStatus(event, now);
+    const summary = calculateAttendanceSummary(
+      {
+        status: event.status,
+        endAt: event.end_at,
+        capacity: event.capacity
+      },
+      registrations.map((r) => ({
+        status: r.status,
+        checkedInAt: r.checked_in_at
+      })),
+      now
+    );
+
+    return {
+      event: {
+        id: event.id,
+        title: event.title,
+        effectiveStatus,
+        startAt: event.start_at.toISOString(),
+        endAt: event.end_at.toISOString(),
+        capacity: event.capacity
+      },
+      summary
     };
   }
 }

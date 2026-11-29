@@ -5,6 +5,7 @@ import { CreateEventPage } from './pages/CreateEventPage';
 import { EditEventPage } from './pages/EditEventPage';
 import { OrganizerEventsPage } from './pages/OrganizerEventsPage';
 import { EventRosterPage } from './pages/EventRosterPage';
+import { EventSummaryPage } from './pages/EventSummaryPage';
 import { EventsPage } from './pages/EventsPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { MyRegistrationsPage } from './pages/MyRegistrationsPage';
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/organizer/events" element={<OrganizerEventsPage />} />
             <Route path="/organizer/events/new" element={<CreateEventPage />} />
             <Route path="/organizer/events/:id/edit" element={<EditEventPage />} />
+            <Route path="/organizer/events/:id/summary" element={<EventSummaryPage />} />
             <Route path="/organizer/events/:id" element={<EventRosterPage />} />
             <Route path="*" element={<RootRedirect />} />
           </Routes>
