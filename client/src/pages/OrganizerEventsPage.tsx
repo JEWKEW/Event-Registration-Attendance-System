@@ -184,23 +184,41 @@ export function OrganizerEventsPage() {
                   <td style={{ padding: '1rem', textAlign: 'center', color: evt.remainingSeats === 0 ? '#dc2626' : '#16a34a', fontWeight: 600 }}>
                     {evt.remainingSeats}
                   </td>
-                  <td style={{ padding: '1rem', textAlign: 'right' }}>
-                    <Link
-                      to={`/organizer/events/${evt.id}`}
-                      style={{
-                        padding: '0.4rem 0.8rem',
-                        backgroundColor: '#f3f4f6',
-                        color: '#1f2937',
-                        borderRadius: '6px',
-                        textDecoration: 'none',
-                        fontSize: '0.85rem',
-                        fontWeight: 500,
-                        display: 'inline-block',
-                        border: '1px solid #d1d5db'
-                      }}
-                    >
-                      View Roster
-                    </Link>
+                  <td style={{ padding: '1rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'inline-flex', gap: '0.5rem' }}>
+                      <Link
+                        to={`/organizer/events/${evt.id}`}
+                        style={{
+                          padding: '0.4rem 0.8rem',
+                          backgroundColor: '#f3f4f6',
+                          color: '#1f2937',
+                          borderRadius: '6px',
+                          textDecoration: 'none',
+                          fontSize: '0.85rem',
+                          fontWeight: 500,
+                          display: 'inline-block',
+                          border: '1px solid #d1d5db'
+                        }}
+                      >
+                        View Roster
+                      </Link>
+                      <Link
+                        to={`/organizer/events/${evt.id}/summary`}
+                        style={{
+                          padding: '0.4rem 0.8rem',
+                          backgroundColor: '#eff6ff',
+                          color: '#1d4ed8',
+                          borderRadius: '6px',
+                          textDecoration: 'none',
+                          fontSize: '0.85rem',
+                          fontWeight: 500,
+                          display: 'inline-block',
+                          border: '1px solid #bfdbfe'
+                        }}
+                      >
+                        Summary
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}

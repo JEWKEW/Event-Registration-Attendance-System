@@ -208,7 +208,7 @@ export function EventRosterPage() {
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', fontFamily: 'sans-serif' }}>
-      <div style={{ marginBottom: '1.5rem' }}>
+      <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
         <Link
           to="/organizer/events"
           style={{
@@ -223,6 +223,38 @@ export function EventRosterPage() {
         >
           ← Back to My Events
         </Link>
+        {id && (
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <span
+              style={{
+                padding: '0.45rem 0.9rem',
+                backgroundColor: '#2563eb',
+                color: '#ffffff',
+                border: '1px solid #2563eb',
+                borderRadius: '6px',
+                fontSize: '0.85rem',
+                fontWeight: 600
+              }}
+            >
+              Roster & Check-In
+            </span>
+            <Link
+              to={`/organizer/events/${id}/summary`}
+              style={{
+                padding: '0.45rem 0.9rem',
+                backgroundColor: '#ffffff',
+                color: '#374151',
+                border: '1px solid #d1d5db',
+                borderRadius: '6px',
+                textDecoration: 'none',
+                fontSize: '0.85rem',
+                fontWeight: 600
+              }}
+            >
+              Attendance Summary
+            </Link>
+          </div>
+        )}
       </div>
 
       {loading && (
