@@ -389,21 +389,23 @@ describe('F-02 Sprint 2 Authorization Matrix, Route Audit & Cross-Feature Journe
       .send({});
     expect(selfCancelRes.status).toBe(200);
     expect(selfCancelRes.body.registration.status).toBe('CANCELLED');
-    expect(selfCancelRes.body.seatsRemaining).toBe(5);
+    expect(selfCancelRes.body.event.remainingSeats).toBe(5);
 
-    // 7. Student re-registers reactivating the same row (F-11)
+    // 7. Student re-registers creating a fresh ACTIVE row while preserving CANCELLED history (F-11)
     const reregRes = await request(app)
       .post(`/api/events/${eventId}/registrations`)
       .set('Cookie', stu1Cookie)
       .send({});
     expect(reregRes.status).toBe(201);
-    expect(reregRes.body.registration.id).toBe(registrationId);
+    const reregId = reregRes.body.registration.id as string;
+    expect(reregId).not.toBe(registrationId);
     expect(reregRes.body.registration.status).toBe('ACTIVE');
-    expect(reregRes.body.registration.cancelledAt).toBeNull();
+    expect(reregRes.body.event.activeCount).toBe(1);
+    expect(reregRes.body.event.remainingSeats).toBe(4);
 
     // 8. Organizer checks in student (F-13)
     const checkInRes = await request(app)
-      .post(`/api/registrations/${registrationId}/check-in`)
+      .post(`/api/registrations/${reregId}/check-in`)
       .set('Cookie', org1Cookie)
       .send({});
     expect(checkInRes.status).toBe(200);
@@ -411,7 +413,7 @@ describe('F-02 Sprint 2 Authorization Matrix, Route Audit & Cross-Feature Journe
 
     // 9. Checked-in student cannot self-cancel (BR-15)
     const blockedCancelRes = await request(app)
-      .post(`/api/registrations/${registrationId}/cancel`)
+      .post(`/api/registrations/${reregId}/cancel`)
       .set('Cookie', stu1Cookie)
       .send({});
     expect(blockedCancelRes.status).toBe(409);
@@ -419,7 +421,7 @@ describe('F-02 Sprint 2 Authorization Matrix, Route Audit & Cross-Feature Journe
 
     // 10. Organizer undoes check-in (F-13)
     const undoRes = await request(app)
-      .delete(`/api/registrations/${registrationId}/check-in`)
+      .delete(`/api/registrations/${reregId}/check-in`)
       .set('Cookie', org1Cookie);
     expect(undoRes.status).toBe(200);
     expect(undoRes.body.registration.checkedInAt).toBeNull();
@@ -448,11 +450,11 @@ describe('F-02 Sprint 2 Authorization Matrix, Route Audit & Cross-Feature Journe
       .send({ reason: 'Severe weather warning on campus' });
     expect(cancelEventRes.status).toBe(200);
     expect(cancelEventRes.body.event.status).toBe('CANCELLED');
-    expect(cancelEventRes.body.cascadedRegistrationsCount).toBe(1);
+    expect(cancelEventRes.body.affectedRegistrations).toBe(1);
 
     // 13. Post-cancel invariants: student cannot cancel CANCELLED_BY_EVENT (Hazard #4) & stu2 cannot register
     const postCascadeCancelRes = await request(app)
-      .post(`/api/registrations/${registrationId}/cancel`)
+      .post(`/api/registrations/${reregId}/cancel`)
       .set('Cookie', stu1Cookie)
       .send({});
     expect(postCascadeCancelRes.status).toBe(409);
