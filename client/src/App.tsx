@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { CreateEventPage } from './pages/CreateEventPage';
+import { EditEventPage } from './pages/EditEventPage';
 import { OrganizerEventsPage } from './pages/OrganizerEventsPage';
 import { EventRosterPage } from './pages/EventRosterPage';
 import { EventsPage } from './pages/EventsPage';
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/me/registrations/:id" element={<RegistrationDetailPage />} />
             <Route path="/organizer/events" element={<OrganizerEventsPage />} />
             <Route path="/organizer/events/new" element={<CreateEventPage />} />
+            <Route path="/organizer/events/:id/edit" element={<EditEventPage />} />
             <Route path="/organizer/events/:id" element={<EventRosterPage />} />
             <Route path="*" element={<RootRedirect />} />
           </Routes>

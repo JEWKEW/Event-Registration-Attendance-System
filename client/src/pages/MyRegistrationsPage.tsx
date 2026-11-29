@@ -13,6 +13,7 @@ interface RegistrationItem {
     endAt: string;
     location: string;
     effectiveStatus: string;
+    cancelReason?: string | null;
   };
 }
 
@@ -130,11 +131,27 @@ export function MyRegistrationsPage() {
                     style={{
                       fontSize: '0.75rem',
                       fontWeight: 600,
-                      backgroundColor: '#f0fdf4',
-                      color: '#15803d',
+                      backgroundColor:
+                        reg.status === 'ACTIVE'
+                          ? '#f0fdf4'
+                          : reg.status === 'CANCELLED_BY_EVENT'
+                            ? '#fef2f2'
+                            : '#f3f4f6',
+                      color:
+                        reg.status === 'ACTIVE'
+                          ? '#15803d'
+                          : reg.status === 'CANCELLED_BY_EVENT'
+                            ? '#b91c1c'
+                            : '#4b5563',
                       padding: '0.2rem 0.5rem',
                       borderRadius: '4px',
-                      border: '1px solid #bbf7d0'
+                      border: `1px solid ${
+                        reg.status === 'ACTIVE'
+                          ? '#bbf7d0'
+                          : reg.status === 'CANCELLED_BY_EVENT'
+                            ? '#fecaca'
+                            : '#d1d5db'
+                      }`
                     }}
                   >
                     {reg.status}
@@ -157,6 +174,11 @@ export function MyRegistrationsPage() {
                   <span>📅 {formatBangkokDate(reg.event.startAt)}</span>
                   <span>📍 {reg.event.location}</span>
                 </div>
+                {reg.status === 'CANCELLED_BY_EVENT' && reg.event.cancelReason && (
+                  <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#991b1b' }}>
+                    <strong>Cancelled by organizer:</strong> {reg.event.cancelReason}
+                  </div>
+                )}
               </div>
 
               <div>
