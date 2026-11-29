@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { formatBangkokDate } from '../lib/formatDate';
+
+const CATEGORIES = ['WORKSHOP', 'SEMINAR', 'CAMP', 'SPORTS', 'VOLUNTEER', 'OTHER'];
 
 interface EventItem {
   id: string;
@@ -18,17 +20,34 @@ interface EventItem {
 }
 
 export function EventsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [qInput, setQInput] = useState(searchParams.get('q') || '');
+  const [categoryInput, setCategoryInput] = useState(searchParams.get('category') || '');
+  const [fromInput, setFromInput] = useState(searchParams.get('from') || '');
+  const [toInput, setToInput] = useState(searchParams.get('to') || '');
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const activeQ = searchParams.get('q') || '';
+  const activeCategory = searchParams.get('category') || '';
+  const activeFrom = searchParams.get('from') || '';
+  const activeTo = searchParams.get('to') || '';
+  const hasActiveFilters = Boolean(activeQ || activeCategory || activeFrom || activeTo);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/events', {
-        credentials: 'include'
-      });
+      const qs = new URLSearchParams();
+      if (activeQ) qs.set('q', activeQ);
+      if (activeCategory) qs.set('category', activeCategory);
+      if (activeFrom) qs.set('from', activeFrom);
+      if (activeTo) qs.set('to', activeTo);
+
+      const url = qs.toString() ? `/api/events?${qs.toString()}` : '/api/events';
+      const res = await fetch(url, { credentials: 'include' });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         throw new Error(data?.error?.message || `Failed to fetch events (${res.status})`);
@@ -40,11 +59,29 @@ export function EventsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeQ, activeCategory, activeFrom, activeTo]);
 
   useEffect(() => {
     fetchEvents();
   }, [fetchEvents]);
+
+  const handleApplyFilters = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = new URLSearchParams();
+    if (qInput.trim()) next.set('q', qInput.trim());
+    if (categoryInput) next.set('category', categoryInput);
+    if (fromInput) next.set('from', fromInput);
+    if (toInput) next.set('to', toInput);
+    setSearchParams(next);
+  };
+
+  const handleClearFilters = () => {
+    setQInput('');
+    setCategoryInput('');
+    setFromInput('');
+    setToInput('');
+    setSearchParams(new URLSearchParams());
+  };
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', fontFamily: 'sans-serif' }}>
@@ -54,6 +91,113 @@ export function EventsPage() {
           Explore campus workshops, seminars, and activities open for registration.
         </p>
       </div>
+
+      {/* F-12 Search & Filter Bar */}
+      <form
+        onSubmit={handleApplyFilters}
+        style={{
+          backgroundColor: '#ffffff',
+          border: '1px solid #e5e7eb',
+          borderRadius: '8px',
+          padding: '1rem',
+          marginBottom: '1.5rem',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          gap: '0.75rem',
+          alignItems: 'end'
+        }}
+      >
+        <div>
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#374151', marginBottom: '0.25rem' }}>
+            Keyword
+          </label>
+          <input
+            type="text"
+            maxLength={100}
+            value={qInput}
+            onChange={(e) => setQInput(e.target.value)}
+            placeholder="Title or description..."
+            style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '4px', boxSizing: 'border-box' }}
+          />
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#374151', marginBottom: '0.25rem' }}>
+            Category
+          </label>
+          <select
+            value={categoryInput}
+            onChange={(e) => setCategoryInput(e.target.value)}
+            style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '4px', boxSizing: 'border-box', backgroundColor: '#ffffff' }}
+          >
+            <option value="">All Categories</option>
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#374151', marginBottom: '0.25rem' }}>
+            From Date
+          </label>
+          <input
+            type="date"
+            value={fromInput}
+            onChange={(e) => setFromInput(e.target.value)}
+            style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '4px', boxSizing: 'border-box' }}
+          />
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#374151', marginBottom: '0.25rem' }}>
+            To Date
+          </label>
+          <input
+            type="date"
+            value={toInput}
+            onChange={(e) => setToInput(e.target.value)}
+            style={{ width: '100%', padding: '0.45rem 0.6rem', border: '1px solid #d1d5db', borderRadius: '4px', boxSizing: 'border-box' }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button
+            type="submit"
+            style={{
+              flex: 1,
+              padding: '0.5rem 0.9rem',
+              backgroundColor: '#2563eb',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '4px',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: 'pointer'
+            }}
+          >
+            Search
+          </button>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              style={{
+                padding: '0.5rem 0.75rem',
+                backgroundColor: '#f3f4f6',
+                color: '#374151',
+                border: '1px solid #d1d5db',
+                borderRadius: '4px',
+                fontWeight: 500,
+                fontSize: '0.85rem',
+                cursor: 'pointer'
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </form>
 
       {loading && (
         <div style={{ padding: '3rem', textAlign: 'center', backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
@@ -86,10 +230,31 @@ export function EventsPage() {
 
       {!loading && !error && events.length === 0 && (
         <div style={{ padding: '3rem', textAlign: 'center', backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
-          <h3 style={{ margin: '0 0 0.5rem 0', color: '#374151' }}>No upcoming events</h3>
-          <p style={{ margin: 0, color: '#6b7280', fontSize: '0.95rem' }}>
-            Check back later for new campus activities and announcements.
+          <h3 style={{ margin: '0 0 0.5rem 0', color: '#374151' }}>
+            {hasActiveFilters ? 'No events match your filters' : 'No upcoming events'}
+          </h3>
+          <p style={{ margin: '0 0 1rem 0', color: '#6b7280', fontSize: '0.95rem' }}>
+            {hasActiveFilters
+              ? 'Try adjusting your keyword, category, or date range.'
+              : 'Check back later for new campus activities and announcements.'}
           </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              style={{
+                padding: '0.5rem 1rem',
+                backgroundColor: '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       )}
 
