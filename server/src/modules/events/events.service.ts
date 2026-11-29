@@ -1,14 +1,14 @@
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../lib/errors.js';
 import { clock } from '../../lib/clock.js';
-import { CreateEventInput, UpdateEventInput } from './events.schemas.js';
+import { CreateEventInput, ListEventsQuery, UpdateEventInput } from './events.schemas.js';
 import {
   assertTransition,
   deriveEffectiveStatus,
   validateEventPatch,
   validateSchedule
 } from './events.validator.js';
-import { EventStatus, RegistrationStatus, UserRole } from '@prisma/client';
+import { EventStatus, Prisma, RegistrationStatus, UserRole } from '@prisma/client';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -17,16 +17,36 @@ export function isValidUuid(id: string): boolean {
 }
 
 export class EventsService {
-  async getUpcomingEvents() {
+  async getUpcomingEvents(filters: Partial<ListEventsQuery> = {}) {
     const now = clock.now();
 
+    const where: Prisma.EventWhereInput = {
+      status: EventStatus.PUBLISHED,
+      end_at: {
+        gt: now
+      }
+    };
+
+    if (filters.category) {
+      where.category = filters.category;
+    }
+
+    if (filters.fromDate || filters.toDate) {
+      where.start_at = {
+        ...(filters.fromDate ? { gte: filters.fromDate } : {}),
+        ...(filters.toDate ? { lte: filters.toDate } : {})
+      };
+    }
+
+    if (filters.q) {
+      where.OR = [
+        { title: { contains: filters.q, mode: 'insensitive' } },
+        { description: { contains: filters.q, mode: 'insensitive' } }
+      ];
+    }
+
     const events = await prisma.event.findMany({
-      where: {
-        status: EventStatus.PUBLISHED,
-        end_at: {
-          gt: now
-        }
-      },
+      where,
       include: {
         organizer: {
           select: { display_name: true }

@@ -3,14 +3,16 @@ import {
   cancelEventSchema,
   createEventSchema,
   emptyStrictBodySchema,
+  listEventsQuerySchema,
   updateEventSchema
 } from './events.schemas.js';
 import { eventsService } from './events.service.js';
 
 export class EventsController {
-  async getEvents(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  async getEvents(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const events = await eventsService.getUpcomingEvents();
+      const filters = listEventsQuerySchema.parse(req.query);
+      const events = await eventsService.getUpcomingEvents(filters);
       res.status(200).json({ events });
     } catch (err) {
       next(err);
