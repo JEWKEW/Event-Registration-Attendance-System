@@ -39,9 +39,11 @@ export class EventsService {
     }
 
     if (filters.q) {
+      // Escape PostgreSQL ILIKE wildcards (%, _, \) so they match literally (F-12 AC-71)
+      const escapedQ = filters.q.replace(/[\\%_]/g, '\\$&');
       where.OR = [
-        { title: { contains: filters.q, mode: 'insensitive' } },
-        { description: { contains: filters.q, mode: 'insensitive' } }
+        { title: { contains: escapedQ, mode: 'insensitive' } },
+        { description: { contains: escapedQ, mode: 'insensitive' } }
       ];
     }
 
