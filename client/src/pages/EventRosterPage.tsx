@@ -37,8 +37,10 @@ export function EventRosterPage() {
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [actionBusy, setActionBusy] = useState<'publish' | 'delete' | null>(null);
+  const [actionBusy, setActionBusy] = useState<'publish' | 'delete' | 'cancel' | null>(null);
   const [checkInBusyId, setCheckInBusyId] = useState<string | null>(null);
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReasonInput, setCancelReasonInput] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -125,6 +127,42 @@ export function EventRosterPage() {
       navigate('/organizer/events');
     } catch {
       setActionError('Network error while deleting draft.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleCancelEvent = async () => {
+    if (!id) return;
+    const trimmed = cancelReasonInput.trim();
+    if (!trimmed || trimmed.length > 500) {
+      setActionError('Cancellation reason must be between 1 and 500 characters.');
+      return;
+    }
+    if (!window.confirm('Cancel this event and mark all active registrations as cancelled by organizer?')) return;
+    setActionBusy('cancel');
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await fetch(`/api/events/${id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: trimmed }),
+        credentials: 'include'
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setActionError(data?.error?.message || 'Failed to cancel event.');
+        return;
+      }
+      setShowCancelForm(false);
+      setCancelReasonInput('');
+      setActionNotice(
+        `Event cancelled. ${data?.affectedRegistrations ?? 0} active registration(s) updated to CANCELLED_BY_EVENT.`
+      );
+      await fetchRoster();
+    } catch {
+      setActionError('Network error while cancelling event.');
     } finally {
       setActionBusy(null);
     }
@@ -290,6 +328,12 @@ export function EventRosterPage() {
               </div>
             )}
 
+            {event.effectiveStatus === 'CANCELLED' && event.cancelReason && (
+              <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: '6px', fontSize: '0.9rem' }}>
+                <strong>Cancelled reason:</strong> {event.cancelReason}
+              </div>
+            )}
+
             {(event.effectiveStatus === 'DRAFT' || event.effectiveStatus === 'PUBLISHED') && (
               <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f3f4f6', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <Link
@@ -307,6 +351,25 @@ export function EventRosterPage() {
                 >
                   Edit Event
                 </Link>
+                {event.effectiveStatus === 'PUBLISHED' && (
+                  <button
+                    type="button"
+                    disabled={actionBusy !== null}
+                    onClick={() => setShowCancelForm((v) => !v)}
+                    style={{
+                      padding: '0.5rem 1rem',
+                      backgroundColor: '#ffffff',
+                      color: '#dc2626',
+                      border: '1px solid #fecaca',
+                      borderRadius: '6px',
+                      cursor: actionBusy ? 'not-allowed' : 'pointer',
+                      fontWeight: 600,
+                      fontSize: '0.9rem'
+                    }}
+                  >
+                    {showCancelForm ? 'Close Cancel Form' : 'Cancel Event'}
+                  </button>
+                )}
                 {event.effectiveStatus === 'DRAFT' && (
                   <>
                     <button
@@ -345,6 +408,42 @@ export function EventRosterPage() {
                     </button>
                   </>
                 )}
+              </div>
+            )}
+
+            {showCancelForm && event.effectiveStatus === 'PUBLISHED' && (
+              <div style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px' }}>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#991b1b', marginBottom: '0.4rem' }}>
+                  Cancellation Reason (required, 1–500 characters)
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={cancelReasonInput}
+                  onChange={(e) => setCancelReasonInput(e.target.value)}
+                  placeholder="Explain why this event is being cancelled..."
+                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #fca5a5', borderRadius: '4px', boxSizing: 'border-box', marginBottom: '0.5rem' }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#7f1d1d' }}>{cancelReasonInput.trim().length} / 500</span>
+                  <button
+                    type="button"
+                    disabled={actionBusy !== null}
+                    onClick={handleCancelEvent}
+                    style={{
+                      padding: '0.45rem 1rem',
+                      backgroundColor: actionBusy ? '#fca5a5' : '#dc2626',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '6px',
+                      fontWeight: 600,
+                      fontSize: '0.875rem',
+                      cursor: actionBusy ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    {actionBusy === 'cancel' ? 'Cancelling…' : 'Confirm Event Cancellation'}
+                  </button>
+                </div>
               </div>
             )}
           </div>

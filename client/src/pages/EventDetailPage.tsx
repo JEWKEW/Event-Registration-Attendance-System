@@ -19,6 +19,8 @@ interface EventDetail {
   remainingSeats: number;
   registrationOpen: boolean;
   organizerName: string;
+  cancelReason?: string | null;
+  cancelledAt?: string | null;
 }
 
 interface MyRegistration {
@@ -263,6 +265,13 @@ export function EventDetailPage() {
           <h1 style={{ margin: '0 0 1.5rem 0', color: '#111827', fontSize: '1.75rem' }}>
             {event.title}
           </h1>
+
+          {event.effectiveStatus === 'CANCELLED' && (
+            <div style={{ padding: '1rem 1.25rem', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', marginBottom: '1.5rem', color: '#991b1b' }}>
+              <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>Cancelled by organizer</div>
+              {event.cancelReason && <div style={{ fontSize: '0.9rem' }}>Reason: {event.cancelReason}</div>}
+            </div>
+          )}
 
           <div
             style={{

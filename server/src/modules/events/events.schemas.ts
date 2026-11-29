@@ -76,3 +76,14 @@ export const updateEventSchema = z
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const cancelEventSchema = z
+  .object({
+    reason: z
+      .string({ required_error: 'reason is required' })
+      .trim()
+      .min(1, 'reason must be between 1 and 500 characters')
+      .max(500, 'reason must be between 1 and 500 characters')
+  })
+  .strict();
+export type CancelEventInput = z.infer<typeof cancelEventSchema>;

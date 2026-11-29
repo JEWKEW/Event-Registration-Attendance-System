@@ -13,6 +13,7 @@ eventsRouter.get('/', requireAuth, (req, res, next) => eventsController.getEvent
 eventsRouter.get('/:id', requireAuth, (req, res, next) => eventsController.getEventById(req, res, next));
 eventsRouter.post('/', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.createEvent(req, res, next));
 eventsRouter.post('/:id/publish', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.publishEvent(req, res, next));
+eventsRouter.post('/:id/cancel', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.cancelEvent(req, res, next));
 eventsRouter.patch('/:id', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.updateEvent(req, res, next));
 eventsRouter.delete('/:id', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.deleteEvent(req, res, next));
 eventsRouter.get('/:id/registrations', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.getEventRoster(req, res, next));

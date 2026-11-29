@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { createEventSchema, emptyStrictBodySchema, updateEventSchema } from './events.schemas.js';
+import {
+  cancelEventSchema,
+  createEventSchema,
+  emptyStrictBodySchema,
+  updateEventSchema
+} from './events.schemas.js';
 import { eventsService } from './events.service.js';
 
 export class EventsController {
@@ -57,6 +62,16 @@ export class EventsController {
       const patch = updateEventSchema.parse(req.body ?? {});
       const event = await eventsService.updateEvent(req.params.id, req.user!.id, patch);
       res.status(200).json({ event });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async cancelEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { reason } = cancelEventSchema.parse(req.body ?? {});
+      const result = await eventsService.cancelEvent(req.params.id, req.user!.id, reason);
+      res.status(200).json(result);
     } catch (err) {
       next(err);
     }

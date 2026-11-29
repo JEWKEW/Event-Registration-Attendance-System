@@ -417,6 +417,111 @@ export class EventsService {
     });
   }
 
+  /**
+   * Cancels an organizer's own active PUBLISHED event with a required reason and
+   * atomically cascades all ACTIVE registrations to CANCELLED_BY_EVENT (F-10, BR-13).
+   */
+  async cancelEvent(
+    eventId: string,
+    organizerId: string,
+    reason: string,
+    hooks?: { beforeCascade?: () => Promise<void> | void }
+  ) {
+    if (!isValidUuid(eventId)) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<
+        Array<{
+          id: string;
+          organizer_id: string;
+          title: string;
+          description: string;
+          category: string;
+          location: string;
+          start_at: Date;
+          end_at: Date;
+          registration_deadline: Date;
+          capacity: number;
+          status: EventStatus;
+          published_at: Date | null;
+        }>
+      >`SELECT id, organizer_id, title, description, category, location, start_at, end_at, registration_deadline, capacity, status, published_at FROM events WHERE id = ${eventId}::uuid FOR UPDATE`;
+
+      if (rows.length === 0) {
+        throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+      }
+
+      const event = rows[0];
+      if (event.organizer_id !== organizerId) {
+        throw new AppError(403, 'NOT_EVENT_OWNER', 'You do not own this event.');
+      }
+
+      const now = clock.now();
+      const effectiveStatus = deriveEffectiveStatus(event, now);
+      const transition = assertTransition(event.status, effectiveStatus, 'CANCEL');
+      if (!transition.ok) {
+        throw new AppError(409, transition.code, transition.message);
+      }
+
+      const trimmedReason = reason.trim();
+
+      const updated = await tx.event.update({
+        where: { id: eventId },
+        data: {
+          status: EventStatus.CANCELLED,
+          cancel_reason: trimmedReason,
+          cancelled_at: now,
+          updated_at: now
+        }
+      });
+
+      if (hooks?.beforeCascade) {
+        await hooks.beforeCascade();
+      }
+
+      // Cascade ACTIVE registrations only (leave prior self-CANCELLED rows intact);
+      // clear check-in timestamps so chk_checkin_active_only holds if cancelled in progress.
+      const cascaded = await tx.registration.updateMany({
+        where: {
+          event_id: eventId,
+          status: RegistrationStatus.ACTIVE
+        },
+        data: {
+          status: RegistrationStatus.CANCELLED_BY_EVENT,
+          cancelled_at: now,
+          checked_in_at: null,
+          checked_in_by: null
+        }
+      });
+
+      return {
+        event: {
+          id: updated.id,
+          organizerId: updated.organizer_id,
+          title: updated.title,
+          description: updated.description,
+          category: updated.category,
+          location: updated.location,
+          startAt: updated.start_at.toISOString(),
+          endAt: updated.end_at.toISOString(),
+          registrationDeadline: updated.registration_deadline.toISOString(),
+          capacity: updated.capacity,
+          status: updated.status,
+          effectiveStatus: 'CANCELLED',
+          publishedAt: updated.published_at?.toISOString() ?? null,
+          cancelReason: updated.cancel_reason,
+          cancelledAt: updated.cancelled_at?.toISOString() ?? null,
+          activeCount: 0,
+          remainingSeats: 0,
+          registrationOpen: false
+        },
+        affectedRegistrations: cascaded.count
+      };
+    });
+  }
+
   async getOrganizerEvents(organizerId: string) {
     const now = clock.now();
 
