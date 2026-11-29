@@ -162,7 +162,60 @@ describe('F-03 Create & Publish Event API', () => {
     expect(startInPastRes.body.error.code).toBe('VALIDATION_ERROR');
     expect(startInPastRes.body.error.details.some((d: any) => d.field === 'startAt')).toBe(true);
 
+    // 3. Deadline 14m59s before start -> rejected under BR-02 v1.1 (CR #64)
+    const deadlineWithinCutoffRes = await request(app)
+      .post('/api/events')
+      .set('Cookie', orgCookie)
+      .send({
+        title: 'Deadline Within 15m Cutoff',
+        category: 'CAMP',
+        location: 'Camp Ground',
+        startAt: '2026-11-20T10:00:00.000Z',
+        endAt: '2026-11-20T18:00:00.000Z',
+        registrationDeadline: '2026-11-20T09:45:01.000Z', // 14m 59s before start
+        capacity: 50
+      });
+
+    expect(deadlineWithinCutoffRes.status).toBe(400);
+    expect(deadlineWithinCutoffRes.body.error.code).toBe('VALIDATION_ERROR');
+    expect(deadlineWithinCutoffRes.body.error.details.some((d: any) => d.field === 'registrationDeadline')).toBe(true);
+
+    // 4. Deadline equal to start (old v1.0 boundary) -> rejected under BR-02 v1.1
+    const deadlineEqualStartRes = await request(app)
+      .post('/api/events')
+      .set('Cookie', orgCookie)
+      .send({
+        title: 'Deadline Equal Start',
+        category: 'CAMP',
+        location: 'Camp Ground',
+        startAt: '2026-11-20T10:00:00.000Z',
+        endAt: '2026-11-20T18:00:00.000Z',
+        registrationDeadline: '2026-11-20T10:00:00.000Z', // 0m before start
+        capacity: 50
+      });
+
+    expect(deadlineEqualStartRes.status).toBe(400);
+    expect(deadlineEqualStartRes.body.error.code).toBe('VALIDATION_ERROR');
+    expect(deadlineEqualStartRes.body.error.details.some((d: any) => d.field === 'registrationDeadline')).toBe(true);
+
     expect(await prisma.event.count()).toBe(initialCount);
+
+    // 5. Exact valid boundary: deadline = start - 15m -> accepted (201)
+    const deadlineExactCutoffRes = await request(app)
+      .post('/api/events')
+      .set('Cookie', orgCookie)
+      .send({
+        title: 'Deadline Exact 15m Cutoff',
+        category: 'CAMP',
+        location: 'Camp Ground',
+        startAt: '2026-11-20T10:00:00.000Z',
+        endAt: '2026-11-20T18:00:00.000Z',
+        registrationDeadline: '2026-11-20T09:45:00.000Z', // Exactly 15m before start
+        capacity: 50
+      });
+
+    expect(deadlineExactCutoffRes.status).toBe(201);
+    expect(await prisma.event.count()).toBe(initialCount + 1);
   });
 
   it('TEST-22: (AC-17) table-driven validation rejects invalid text/category bodies with 400', async () => {
