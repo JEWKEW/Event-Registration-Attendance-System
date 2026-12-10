@@ -22,5 +22,6 @@ eventsRouter.post('/:id/registrations', requireAuth, requireRole(UserRole.STUDEN
 
 // Organizer routes
 organizerRouter.get('/events', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.getOrganizerEvents(req, res, next));
+organizerRouter.get('/dashboard', requireAuth, requireRole(UserRole.ORGANIZER), (req, res, next) => eventsController.getOrganizerDashboard(req, res, next));
 
 export { eventsRouter, organizerRouter };
