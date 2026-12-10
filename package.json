@@ -16,7 +16,7 @@
     "test": "npm --workspace=server run test",
     "test:unit": "npm --workspace=server run test:unit",
     "test:api": "npm --workspace=server run test:api",
-    "test:e2e": "echo \"Playwright e2e placeholder for sprint 1\""
+    "test:e2e": "npm --prefix e2e test"
   },
   "keywords": [],
   "author": "",

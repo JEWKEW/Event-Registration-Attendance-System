@@ -16,3 +16,4 @@ resources.env
 app.env
 secrets.map
 project-kit
+e2e

@@ -1,4 +1,5 @@
 import { EventStatus, RegistrationStatus } from '@prisma/client';
+import { deriveEffectiveStatus } from './events.validator.js';
 
 export type DerivedAttendanceStatus =
   | 'ATTENDED'
@@ -122,5 +123,152 @@ export function calculateAttendanceSummary(
     isFinalized,
     attendanceRate,
     attendanceRateDisplay
+  };
+}
+
+export interface DashboardEventInput {
+  id: string;
+  title: string;
+  status: EventStatus;
+  startAt: Date;
+  endAt: Date;
+  capacity: number;
+  registrations: AttendanceRegistrationInput[];
+}
+
+export interface OrganizerDashboardSummary {
+  eventsByStatus: {
+    draft: number;
+    published: number;
+    completed: number;
+    cancelled: number;
+    total: number;
+  };
+  registrations: {
+    active: number;
+    cancelled: number;
+  };
+  attendance: {
+    completedEventsCount: number;
+    attended: number;
+    absent: number;
+    overallAttendanceRate: number | null;
+    overallAttendanceRateDisplay: string;
+  };
+  recentEvents: Array<{
+    id: string;
+    title: string;
+    effectiveStatus: string;
+    startAt: string;
+    activeCount: number;
+    attendanceRateDisplay: string;
+  }>;
+}
+
+/**
+ * Aggregates cross-event status counts, registration totals, and pooled BR-18
+ * attendance rate for an organizer's own events (F-15, FR-21, BR-18).
+ */
+export function buildOrganizerDashboard(
+  events: DashboardEventInput[],
+  now: Date
+): OrganizerDashboardSummary {
+  let draft = 0;
+  let published = 0;
+  let completed = 0;
+  let cancelled = 0;
+
+  let totalActive = 0;
+  let totalCancelled = 0;
+
+  let completedEventsCount = 0;
+  let pooledAttended = 0;
+  let pooledAbsent = 0;
+
+  const eventRows: Array<{
+    id: string;
+    title: string;
+    effectiveStatus: string;
+    startAt: string;
+    startAtMs: number;
+    activeCount: number;
+    attendanceRateDisplay: string;
+  }> = [];
+
+  for (const event of events) {
+    const effectiveStatus = deriveEffectiveStatus(
+      { status: event.status, end_at: event.endAt },
+      now
+    );
+
+    if (effectiveStatus === 'DRAFT') {
+      draft += 1;
+    } else if (effectiveStatus === 'PUBLISHED') {
+      published += 1;
+    } else if (effectiveStatus === 'COMPLETED') {
+      completed += 1;
+    } else if (effectiveStatus === 'CANCELLED') {
+      cancelled += 1;
+    }
+
+    const summary = calculateAttendanceSummary(
+      { status: event.status, endAt: event.endAt, capacity: event.capacity },
+      event.registrations,
+      now
+    );
+
+    totalActive += summary.activeRegistrations;
+    totalCancelled += summary.cancellations.total;
+
+    if (summary.isFinalized) {
+      completedEventsCount += 1;
+      pooledAttended += summary.attended;
+      pooledAbsent += summary.absent;
+    }
+
+    eventRows.push({
+      id: event.id,
+      title: event.title,
+      effectiveStatus,
+      startAt: event.startAt.toISOString(),
+      startAtMs: event.startAt.getTime(),
+      activeCount: summary.activeRegistrations,
+      attendanceRateDisplay: summary.attendanceRateDisplay
+    });
+  }
+
+  const denominator = pooledAttended + pooledAbsent;
+  const overallAttendanceRate =
+    denominator > 0
+      ? Number(((pooledAttended / denominator) * 100).toFixed(1))
+      : null;
+  const overallAttendanceRateDisplay =
+    overallAttendanceRate !== null ? `${overallAttendanceRate.toFixed(1)}%` : 'N/A';
+
+  const recentEvents = eventRows
+    .sort((a, b) => b.startAtMs - a.startAtMs)
+    .slice(0, 10)
+    .map(({ startAtMs: _startAtMs, ...rest }) => rest);
+
+  return {
+    eventsByStatus: {
+      draft,
+      published,
+      completed,
+      cancelled,
+      total: events.length
+    },
+    registrations: {
+      active: totalActive,
+      cancelled: totalCancelled
+    },
+    attendance: {
+      completedEventsCount,
+      attended: pooledAttended,
+      absent: pooledAbsent,
+      overallAttendanceRate,
+      overallAttendanceRateDisplay
+    },
+    recentEvents
   };
 }

@@ -77,17 +77,30 @@ export function Navbar() {
           </>
         )}
         {user.role === 'ORGANIZER' && (
-          <Link
-            to="/organizer/events"
-            style={{
-              fontSize: '0.9rem',
-              color: '#4b5563',
-              textDecoration: 'none',
-              fontWeight: 500
-            }}
-          >
-            My Events
-          </Link>
+          <>
+            <Link
+              to="/organizer/events"
+              style={{
+                fontSize: '0.9rem',
+                color: '#4b5563',
+                textDecoration: 'none',
+                fontWeight: 500
+              }}
+            >
+              My Events
+            </Link>
+            <Link
+              to="/organizer/dashboard"
+              style={{
+                fontSize: '0.9rem',
+                color: '#4b5563',
+                textDecoration: 'none',
+                fontWeight: 500
+              }}
+            >
+              Dashboard
+            </Link>
+          </>
         )}
       </div>
 

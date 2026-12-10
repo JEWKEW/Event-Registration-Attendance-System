@@ -94,11 +94,16 @@ const PROTECTED_ENDPOINTS: ProtectedEndpointSpec[] = [
     routePattern: '/api/registrations/:id/check-in',
     sampleUrl: `/api/registrations/${TEST_REGISTRATIONS.r01.id}/check-in`
   },
-  // Sprint 3 protected endpoints (F-14 TEST-103, F-16 TEST-113)
+  // Sprint 3 protected endpoints (F-14 TEST-103, F-15 TEST-108, F-16 TEST-113)
   {
     method: 'GET',
     routePattern: '/api/events/:id/summary',
     sampleUrl: `/api/events/${TEST_EVENTS.e01.id}/summary`
+  },
+  {
+    method: 'GET',
+    routePattern: '/api/organizer/dashboard',
+    sampleUrl: '/api/organizer/dashboard'
   },
   {
     method: 'GET',
