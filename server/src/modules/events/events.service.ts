@@ -8,7 +8,7 @@ import {
   validateEventPatch,
   validateSchedule
 } from './events.validator.js';
-import { calculateAttendanceSummary } from './attendance.calculator.js';
+import { buildOrganizerDashboard, calculateAttendanceSummary } from './attendance.calculator.js';
 import { EventStatus, Prisma, RegistrationStatus, UserRole } from '@prisma/client';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -706,6 +706,48 @@ export class EventsService {
       },
       summary
     };
+  }
+
+  /**
+   * Organizer cross-event dashboard (F-15, FR-21, BR-07, BR-18).
+   * Strictly scoped to events owned by the authenticated organizer.
+   */
+  async getOrganizerDashboard(organizerId: string) {
+    const events = await prisma.event.findMany({
+      where: { organizer_id: organizerId },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        start_at: true,
+        end_at: true,
+        capacity: true,
+        registrations: {
+          select: {
+            status: true,
+            checked_in_at: true
+          }
+        }
+      },
+      orderBy: { start_at: 'desc' }
+    });
+
+    const now = clock.now();
+    return buildOrganizerDashboard(
+      events.map((e) => ({
+        id: e.id,
+        title: e.title,
+        status: e.status,
+        startAt: e.start_at,
+        endAt: e.end_at,
+        capacity: e.capacity,
+        registrations: e.registrations.map((r) => ({
+          status: r.status,
+          checkedInAt: r.checked_in_at
+        }))
+      })),
+      now
+    );
   }
 }
 

@@ -19,12 +19,15 @@ export function Navbar() {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: '0.75rem 1.5rem',
+      flexWrap: 'wrap',
+      gap: '0.75rem',
+      padding: '0.75rem 1rem',
       backgroundColor: '#ffffff',
       borderBottom: '1px solid #e5e7eb',
-      fontFamily: 'sans-serif'
+      fontFamily: 'sans-serif',
+      boxSizing: 'border-box'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <Link
           to="/"
           style={{
@@ -60,24 +63,48 @@ export function Navbar() {
             >
               My Registrations
             </Link>
+            <Link
+              to="/me/history"
+              style={{
+                fontSize: '0.9rem',
+                color: '#4b5563',
+                textDecoration: 'none',
+                fontWeight: 500
+              }}
+            >
+              Attendance History
+            </Link>
           </>
         )}
         {user.role === 'ORGANIZER' && (
-          <Link
-            to="/organizer/events"
-            style={{
-              fontSize: '0.9rem',
-              color: '#4b5563',
-              textDecoration: 'none',
-              fontWeight: 500
-            }}
-          >
-            My Events
-          </Link>
+          <>
+            <Link
+              to="/organizer/events"
+              style={{
+                fontSize: '0.9rem',
+                color: '#4b5563',
+                textDecoration: 'none',
+                fontWeight: 500
+              }}
+            >
+              My Events
+            </Link>
+            <Link
+              to="/organizer/dashboard"
+              style={{
+                fontSize: '0.9rem',
+                color: '#4b5563',
+                textDecoration: 'none',
+                fontWeight: 500
+              }}
+            >
+              Dashboard
+            </Link>
+          </>
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
         <span style={{ fontSize: '0.9rem', color: '#4b5563' }}>
           <strong>{user.displayName}</strong> · {roleDisplay}
         </span>

@@ -89,3 +89,4 @@ Sprint 3 DoD plus: `TEST-110`–`TEST-114` pass; `/api/me/history` added to rout
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-28 | Initial Sprint 3 contract for F-16 |
+| 1.1 | 2026-12-10 | Implemented via TDD RED (`eed8974`) → GREEN (`d118576`), reviewed & merged in PR `#75` (`7b8e94f`), integrated for `v1.0.0` |

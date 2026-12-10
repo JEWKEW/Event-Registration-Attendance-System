@@ -146,15 +146,24 @@ export function EditEventPage() {
 
   if (loadError) {
     return (
-      <div style={{ maxWidth: '650px', margin: '2rem auto', padding: '2rem', backgroundColor: '#ffffff', borderRadius: '8px', fontFamily: 'sans-serif' }}>
-        <p style={{ color: '#b91c1c', fontWeight: 600 }}>{loadError}</p>
-        <Link to="/organizer/events" style={{ color: '#2563eb' }}>← Back to My Events</Link>
+      <div style={{ maxWidth: '650px', width: 'calc(100% - 2rem)', margin: '1.5rem auto', padding: '1.5rem', backgroundColor: '#ffffff', borderRadius: '8px', fontFamily: 'sans-serif', boxSizing: 'border-box' }}>
+        <p style={{ color: '#b91c1c', fontWeight: 600, marginBottom: '0.75rem' }}>{loadError}</p>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={loadEvent}
+            style={{ padding: '0.5rem 1rem', backgroundColor: '#dc2626', color: '#ffffff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 500 }}
+          >
+            Retry
+          </button>
+          <Link to="/organizer/events" style={{ color: '#2563eb' }}>← Back to My Events</Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: '650px', margin: '2rem auto', padding: '2rem', backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', fontFamily: 'sans-serif' }}>
+    <div style={{ maxWidth: '650px', width: 'calc(100% - 2rem)', margin: '1.5rem auto', padding: '1.25rem', backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', fontFamily: 'sans-serif', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '1rem' }}>
         <Link to={`/organizer/events/${id}`} style={{ color: '#2563eb', textDecoration: 'none', fontSize: '0.9rem' }}>
           ← Back to Event Roster
@@ -193,7 +202,7 @@ export function EditEventPage() {
           {fieldErrors.title && <p style={{ color: '#ef4444', fontSize: '0.8rem', marginTop: '0.25rem' }}>{fieldErrors.title}</p>}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: '#374151', marginBottom: '0.25rem' }}>
               Category *
@@ -255,7 +264,7 @@ export function EditEventPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: '#374151', marginBottom: '0.25rem' }}>
               Start Time (Bangkok Time) *

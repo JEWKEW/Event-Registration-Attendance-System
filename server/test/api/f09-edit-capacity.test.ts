@@ -90,6 +90,7 @@ describe('F-09 Edit Event & Capacity Change API', () => {
   });
 
   it('TEST-73: (AC-60) with >=1 ACTIVE registration, changing startAt or endAt returns 409 FIELD_LOCKED, unchanged timestamps accepted', async () => {
+    clock.setNow(new Date('2026-11-28T10:00:00.000Z'));
     const startAt = new Date('2026-12-10T09:00:00.000Z');
     const endAt = new Date('2026-12-10T12:00:00.000Z');
     const event = await makeEvent({
@@ -152,6 +153,7 @@ describe('F-09 Edit Event & Capacity Change API', () => {
   });
 
   it('TEST-75: (AC-61) merged ordering violation (deadline > startAt) returns 400 VALIDATION_ERROR', async () => {
+    clock.setNow(new Date('2026-11-28T10:00:00.000Z'));
     const event = await makeEvent({
       organizerId: TEST_USERS.org1.id,
       registrationDeadline: new Date('2026-12-09T12:00:00.000Z'),

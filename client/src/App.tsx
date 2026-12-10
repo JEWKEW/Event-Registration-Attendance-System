@@ -6,9 +6,11 @@ import { EditEventPage } from './pages/EditEventPage';
 import { OrganizerEventsPage } from './pages/OrganizerEventsPage';
 import { EventRosterPage } from './pages/EventRosterPage';
 import { EventSummaryPage } from './pages/EventSummaryPage';
+import { OrganizerDashboardPage } from './pages/OrganizerDashboardPage';
 import { EventsPage } from './pages/EventsPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { MyRegistrationsPage } from './pages/MyRegistrationsPage';
+import { StudentHistoryPage } from './pages/StudentHistoryPage';
 import { RegistrationDetailPage } from './pages/RegistrationDetailPage';
 import { Navbar } from './components/Navbar';
 
@@ -41,8 +43,10 @@ export default function App() {
             <Route path="/events" element={<EventsPage />} />
             <Route path="/events/:id" element={<EventDetailPage />} />
             <Route path="/me/registrations" element={<MyRegistrationsPage />} />
+            <Route path="/me/history" element={<StudentHistoryPage />} />
             <Route path="/registrations/:id" element={<RegistrationDetailPage />} />
             <Route path="/me/registrations/:id" element={<RegistrationDetailPage />} />
+            <Route path="/organizer/dashboard" element={<OrganizerDashboardPage />} />
             <Route path="/organizer/events" element={<OrganizerEventsPage />} />
             <Route path="/organizer/events/new" element={<CreateEventPage />} />
             <Route path="/organizer/events/:id/edit" element={<EditEventPage />} />

@@ -94,11 +94,21 @@ const PROTECTED_ENDPOINTS: ProtectedEndpointSpec[] = [
     routePattern: '/api/registrations/:id/check-in',
     sampleUrl: `/api/registrations/${TEST_REGISTRATIONS.r01.id}/check-in`
   },
-  // Sprint 3 protected endpoints (F-14 — TEST-103)
+  // Sprint 3 protected endpoints (F-14 TEST-103, F-15 TEST-108, F-16 TEST-113)
   {
     method: 'GET',
     routePattern: '/api/events/:id/summary',
     sampleUrl: `/api/events/${TEST_EVENTS.e01.id}/summary`
+  },
+  {
+    method: 'GET',
+    routePattern: '/api/organizer/dashboard',
+    sampleUrl: '/api/organizer/dashboard'
+  },
+  {
+    method: 'GET',
+    routePattern: '/api/me/history',
+    sampleUrl: '/api/me/history'
   }
 ];
 
@@ -138,7 +148,7 @@ describe('F-02 Sprint 2 Authorization Matrix, Route Audit & Cross-Feature Journe
     const extraInAudit = auditedKeys.filter((k) => !mountedProtectedKeys.includes(k));
     expect(missingFromAudit).toEqual([]);
     expect(extraInAudit).toEqual([]);
-    expect(mountedProtectedKeys.length).toBe(17);
+    expect(mountedProtectedKeys.length).toBe(19);
 
     for (const ep of PROTECTED_ENDPOINTS) {
       const methodFn = ep.method.toLowerCase() as 'get' | 'post' | 'patch' | 'delete';
