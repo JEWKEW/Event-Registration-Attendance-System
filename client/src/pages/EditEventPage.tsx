@@ -299,6 +299,9 @@ export function EditEventPage() {
             onChange={handleChange}
             style={{ width: '100%', padding: '0.5rem', border: fieldErrors.registrationDeadline ? '1px solid #ef4444' : '1px solid #d1d5db', borderRadius: '4px', boxSizing: 'border-box' }}
           />
+          <p style={{ color: '#6b7280', fontSize: '0.78rem', marginTop: '0.25rem', marginBottom: 0 }}>
+            Must be at least 15 minutes before the event start time.
+          </p>
           {fieldErrors.registrationDeadline && <p style={{ color: '#ef4444', fontSize: '0.8rem', marginTop: '0.25rem' }}>{fieldErrors.registrationDeadline}</p>}
         </div>
 

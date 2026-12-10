@@ -18,10 +18,13 @@ export type TransitionCheckResult =
   | { ok: true }
   | { ok: false; code: 'INVALID_TRANSITION'; message: string };
 
+/** Minimum advance registration cutoff before startAt (BR-02 v1.1, CR #64: 15 minutes). */
+export const MIN_REGISTRATION_CUTOFF_MS = 15 * 60 * 1000;
+
 /**
- * Pure function validating event schedule ordering and future-start rules (BR-02).
+ * Pure function validating event schedule ordering and future-start rules (BR-02 v1.1).
  * Boundary rules:
- * - registrationDeadline <= startAt (deadline = start is valid, deadline > start is invalid)
+ * - registrationDeadline <= startAt - 15 minutes (deadline = start - 15m is valid, -14m59s or = start is invalid)
  * - startAt < endAt (end = start or end < start is invalid)
  * - startAt > now when requireFutureStart is true (default true; false for DRAFT save per F-08 AC-36)
  */
@@ -54,11 +57,11 @@ export function validateSchedule(
     });
   }
 
-  // BR-02: registrationDeadline <= startAt
-  if (deadline.getTime() > start.getTime()) {
+  // BR-02 (v1.1, CR #64): registrationDeadline <= startAt - 15 minutes
+  if (start.getTime() - deadline.getTime() < MIN_REGISTRATION_CUTOFF_MS) {
     issues.push({
       field: 'registrationDeadline',
-      issue: 'registrationDeadline must be before or equal to startAt'
+      issue: 'registrationDeadline must be at least 15 minutes before startAt'
     });
   }
 

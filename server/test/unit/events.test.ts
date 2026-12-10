@@ -41,7 +41,31 @@ describe('TEST-17: (AC-16) validateSchedule Unit Tests', () => {
     expect(issues.some((i) => i.field === 'endAt')).toBe(true);
   });
 
-  it('deadline = start is valid (0 issues)', () => {
+  it('deadline = start - 15m is valid (0 issues) [BR-02 v1.1 boundary]', () => {
+    const issues = validateSchedule(
+      {
+        startAt: '2026-11-12T10:00:00.000Z',
+        endAt: '2026-11-12T12:00:00.000Z',
+        registrationDeadline: '2026-11-12T09:45:00.000Z'
+      },
+      fixedNow
+    );
+    expect(issues).toEqual([]);
+  });
+
+  it('deadline = start - 14m59s produces issue on registrationDeadline [BR-02 v1.1 boundary]', () => {
+    const issues = validateSchedule(
+      {
+        startAt: '2026-11-12T10:00:00.000Z',
+        endAt: '2026-11-12T12:00:00.000Z',
+        registrationDeadline: '2026-11-12T09:45:01.000Z'
+      },
+      fixedNow
+    );
+    expect(issues.some((i) => i.field === 'registrationDeadline')).toBe(true);
+  });
+
+  it('deadline = start produces issue on registrationDeadline (revised from v1.0)', () => {
     const issues = validateSchedule(
       {
         startAt: '2026-11-12T10:00:00.000Z',
@@ -50,7 +74,7 @@ describe('TEST-17: (AC-16) validateSchedule Unit Tests', () => {
       },
       fixedNow
     );
-    expect(issues).toEqual([]);
+    expect(issues.some((i) => i.field === 'registrationDeadline')).toBe(true);
   });
 
   it('deadline = start + 1s produces issue on registrationDeadline', () => {
@@ -77,12 +101,12 @@ describe('TEST-17: (AC-16) validateSchedule Unit Tests', () => {
     expect(issues.some((i) => i.field === 'startAt')).toBe(true);
   });
 
-  it('start = now + 1s is valid (0 issues)', () => {
+  it('start = now + 1s is valid (0 issues) when deadline meets 15m cutoff', () => {
     const issues = validateSchedule(
       {
         startAt: '2026-11-10T00:00:01.000Z',
         endAt: '2026-11-10T02:00:00.000Z',
-        registrationDeadline: '2026-11-10T00:00:00.000Z'
+        registrationDeadline: '2026-11-09T23:45:01.000Z'
       },
       fixedNow
     );

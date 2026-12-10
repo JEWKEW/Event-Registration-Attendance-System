@@ -1,6 +1,6 @@
 {
   "name": "event-registration-attendance-system",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.1",
   "private": true,
   "description": "KMUTT student activity event registration and attendance system",
   "workspaces": [
