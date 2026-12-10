@@ -19,12 +19,15 @@ export function Navbar() {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: '0.75rem 1.5rem',
+      flexWrap: 'wrap',
+      gap: '0.75rem',
+      padding: '0.75rem 1rem',
       backgroundColor: '#ffffff',
       borderBottom: '1px solid #e5e7eb',
-      fontFamily: 'sans-serif'
+      fontFamily: 'sans-serif',
+      boxSizing: 'border-box'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <Link
           to="/"
           style={{
@@ -77,7 +80,7 @@ export function Navbar() {
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
         <span style={{ fontSize: '0.9rem', color: '#4b5563' }}>
           <strong>{user.displayName}</strong> · {roleDisplay}
         </span>

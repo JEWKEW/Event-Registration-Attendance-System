@@ -97,7 +97,7 @@ export function RegistrationDetailPage() {
   };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto', fontFamily: 'sans-serif' }}>
+    <div style={{ padding: '1.5rem 1rem', maxWidth: '800px', margin: '0 auto', fontFamily: 'sans-serif', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '1.5rem' }}>
         <Link
           to="/me/registrations"
@@ -133,20 +133,40 @@ export function RegistrationDetailPage() {
               ? 'This registration does not exist or you do not have permission to view it.'
               : 'Unable to retrieve registration details at this time.'}
           </p>
-          <Link
-            to="/me/registrations"
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#2563eb',
-              color: '#ffffff',
-              textDecoration: 'none',
-              borderRadius: '6px',
-              fontWeight: 500,
-              fontSize: '0.9rem'
-            }}
-          >
-            View My Registrations
-          </Link>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            {errorCode !== 404 && (
+              <button
+                type="button"
+                onClick={fetchRegistration}
+                style={{
+                  padding: '0.5rem 1rem',
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontWeight: 500,
+                  fontSize: '0.9rem'
+                }}
+              >
+                Retry
+              </button>
+            )}
+            <Link
+              to="/me/registrations"
+              style={{
+                padding: '0.5rem 1rem',
+                backgroundColor: '#2563eb',
+                color: '#ffffff',
+                textDecoration: 'none',
+                borderRadius: '6px',
+                fontWeight: 500,
+                fontSize: '0.9rem'
+              }}
+            >
+              View My Registrations
+            </Link>
+          </div>
         </div>
       )}
 
@@ -157,7 +177,7 @@ export function RegistrationDetailPage() {
               <span style={{ fontSize: '0.8rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
                 Registration ID
               </span>
-              <div style={{ fontFamily: 'monospace', fontSize: '1rem', color: '#1f2937', fontWeight: 600, marginTop: '0.2rem' }}>
+              <div style={{ fontFamily: 'monospace', fontSize: '0.9rem', color: '#1f2937', fontWeight: 600, marginTop: '0.2rem', wordBreak: 'break-all' }}>
                 {registration.id}
               </div>
             </div>
