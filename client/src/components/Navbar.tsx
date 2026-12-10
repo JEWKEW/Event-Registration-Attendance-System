@@ -63,6 +63,17 @@ export function Navbar() {
             >
               My Registrations
             </Link>
+            <Link
+              to="/me/history"
+              style={{
+                fontSize: '0.9rem',
+                color: '#4b5563',
+                textDecoration: 'none',
+                fontWeight: 500
+              }}
+            >
+              Attendance History
+            </Link>
           </>
         )}
         {user.role === 'ORGANIZER' && (

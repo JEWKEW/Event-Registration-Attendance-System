@@ -8,9 +8,12 @@ const meRouter = Router();
 const registrationsRouter = Router();
 const eventRegistrationsRouter = Router();
 
-// /api/me/registrations
+// /api/me/registrations & /api/me/history
 meRouter.get('/registrations', requireAuth, requireRole(UserRole.STUDENT), (req, res, next) =>
   registrationsController.getMyRegistrations(req, res, next)
+);
+meRouter.get('/history', requireAuth, requireRole(UserRole.STUDENT), (req, res, next) =>
+  registrationsController.getMyHistory(req, res, next)
 );
 
 // /api/registrations/:id

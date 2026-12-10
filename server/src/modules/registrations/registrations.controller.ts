@@ -13,6 +13,16 @@ export class RegistrationsController {
     }
   }
 
+  async getMyHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const studentId = req.user!.id;
+      const result = await registrationsService.getStudentHistory(studentId);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getRegistrationById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const studentId = req.user!.id;
