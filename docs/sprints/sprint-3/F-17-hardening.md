@@ -64,3 +64,4 @@ Sprint 3 DoD plus: `TEST-115`–`TEST-120` and `M-04` completed and verified on 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-28 | Initial Sprint 3 contract for F-17 |
+| 1.1 | 2026-12-10 | Implemented isolated E2E harness (PR `#73`) and hardening (`NFR-02/03/07/10/12`, PR `#76`, `60164fa`), integrated for `v1.0.0` |

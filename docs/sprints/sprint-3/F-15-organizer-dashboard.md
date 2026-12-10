@@ -84,3 +84,4 @@ Sprint 3 DoD plus: `TEST-105`–`TEST-109` pass; `/api/organizer/dashboard` adde
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-28 | Initial Sprint 3 contract for F-15 |
+| 1.1 | 2026-12-10 | Implemented via TDD RED (`edafc13`) → GREEN (`5c22ac5`), reviewed & merged in PR `#74` (`3a69955`), integrated for `v1.0.0` |
