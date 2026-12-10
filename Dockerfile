@@ -39,7 +39,7 @@ COPY --from=client-builder /app/client/dist /app/client/dist
 
 RUN chmod +x ./docker-entrypoint.sh && chown -R node:node /app
 
-ARG APP_VERSION=0.2.0-dev
+ARG APP_VERSION=1.0.0-dev
 ARG GIT_COMMIT=unknown
 
 ENV NODE_ENV=production
