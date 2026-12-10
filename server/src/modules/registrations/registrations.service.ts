@@ -9,6 +9,7 @@ import {
   checkCheckInEligibility,
   checkRegistrationEligibility
 } from './registrations.validator.js';
+import { buildStudentHistory } from './history.builder.js';
 
 export function formatRegistrationDto(
   reg: {
@@ -72,6 +73,64 @@ export class RegistrationsService {
 
     const now = clock.now();
     return registrations.map((r) => formatRegistrationDto(r, now));
+  }
+
+  /**
+   * Student attendance history across ended and cancelled registrations (F-16, FR-22, BR-08, BR-18).
+   * Strictly scoped to registrations.student_id = authenticated student.
+   */
+  async getStudentHistory(studentId: string) {
+    const registrations = await prisma.registration.findMany({
+      where: {
+        student_id: studentId
+      },
+      select: {
+        id: true,
+        status: true,
+        registered_at: true,
+        checked_in_at: true,
+        cancelled_at: true,
+        event: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            location: true,
+            start_at: true,
+            end_at: true,
+            status: true,
+            cancel_reason: true
+          }
+        }
+      },
+      orderBy: {
+        event: {
+          start_at: 'desc'
+        }
+      }
+    });
+
+    const now = clock.now();
+    return buildStudentHistory(
+      registrations.map((r) => ({
+        id: r.id,
+        status: r.status,
+        registeredAt: r.registered_at,
+        checkedInAt: r.checked_in_at,
+        cancelledAt: r.cancelled_at,
+        event: {
+          id: r.event.id,
+          title: r.event.title,
+          category: r.event.category,
+          location: r.event.location,
+          startAt: r.event.start_at,
+          endAt: r.event.end_at,
+          status: r.event.status,
+          cancelReason: r.event.cancel_reason
+        }
+      })),
+      now
+    );
   }
 
   /**
