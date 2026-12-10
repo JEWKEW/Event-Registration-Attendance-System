@@ -134,7 +134,7 @@ export function CreateEventPage() {
   };
 
   return (
-    <div style={{ maxWidth: '650px', margin: '2rem auto', padding: '2rem', backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', fontFamily: 'sans-serif' }}>
+    <div style={{ maxWidth: '650px', width: 'calc(100% - 2rem)', margin: '1.5rem auto', padding: '1.25rem', backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', fontFamily: 'sans-serif', boxSizing: 'border-box' }}>
       <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1.5rem', color: '#111827' }}>
         Create & Publish Event
       </h2>
@@ -163,7 +163,7 @@ export function CreateEventPage() {
         </div>
 
         {/* Category & Capacity */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: '#374151', marginBottom: '0.25rem' }}>
               Category *
@@ -214,7 +214,7 @@ export function CreateEventPage() {
         </div>
 
         {/* Dates */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: '#374151', marginBottom: '0.25rem' }}>
               Start Time (Bangkok Time) *
@@ -279,7 +279,7 @@ export function CreateEventPage() {
         </div>
 
         {/* Submit actions (F-08: Save as Draft or Publish) */}
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
           <button
             type="button"
             disabled={isSubmitting}
