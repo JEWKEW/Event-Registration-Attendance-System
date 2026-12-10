@@ -108,6 +108,15 @@ export class EventsController {
       next(err);
     }
   }
+
+  async getOrganizerDashboard(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await eventsService.getOrganizerDashboard(req.user!.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const eventsController = new EventsController();
