@@ -70,7 +70,7 @@ jobs:
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPO_NAME/$SERVICE_NAME:$IMAGE_TAG"
-          APP_VERSION=$(git describe --tags --exact-match "$IMAGE_TAG" 2>/dev/null || node -p "require('./package.json').version")
+          APP_VERSION=$(git describe --tags --exact-match "$IMAGE_TAG" 2>/dev/null || echo "v$(node -p "require('./package.json').version")")
           docker build \
             --build-arg APP_VERSION="$APP_VERSION" \
             --build-arg GIT_COMMIT="$IMAGE_TAG" \

@@ -1,0 +1,14 @@
+{
+  "name": "kmutt-events-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated Playwright E2E and autocannon load-test harness (excluded from Docker runtime image)",
+  "scripts": {
+    "test": "playwright test",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "autocannon": "^8.0.0"
+  }
+}
