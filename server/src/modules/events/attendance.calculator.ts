@@ -124,3 +124,53 @@ export function calculateAttendanceSummary(
     attendanceRateDisplay
   };
 }
+
+export interface DashboardEventInput {
+  id: string;
+  title: string;
+  status: EventStatus;
+  startAt: Date;
+  endAt: Date;
+  capacity: number;
+  registrations: AttendanceRegistrationInput[];
+}
+
+export interface OrganizerDashboardSummary {
+  eventsByStatus: {
+    draft: number;
+    published: number;
+    completed: number;
+    cancelled: number;
+    total: number;
+  };
+  registrations: {
+    active: number;
+    cancelled: number;
+  };
+  attendance: {
+    completedEventsCount: number;
+    attended: number;
+    absent: number;
+    overallAttendanceRate: number | null;
+    overallAttendanceRateDisplay: string;
+  };
+  recentEvents: Array<{
+    id: string;
+    title: string;
+    effectiveStatus: string;
+    startAt: string;
+    activeCount: number;
+    attendanceRateDisplay: string;
+  }>;
+}
+
+/**
+ * Aggregates cross-event status counts, registration totals, and pooled BR-18
+ * attendance rate for an organizer's own events (F-15, FR-21, BR-18).
+ */
+export function buildOrganizerDashboard(
+  _events: DashboardEventInput[],
+  _now: Date
+): OrganizerDashboardSummary {
+  throw new Error('Not implemented: buildOrganizerDashboard (TDD RED stub)');
+}
