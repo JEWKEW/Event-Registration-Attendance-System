@@ -22,6 +22,6 @@ test.describe('F-15 Organizer Dashboard (TEST-109)', () => {
     await expect(summaryLink).toBeVisible();
     await summaryLink.click();
     await page.waitForURL(/\/organizer\/events\/.+\/summary/);
-    await expect(page.getByText(/Attendance Summary/i)).toBeVisible();
+    await expect(page.getByText('Attendance Summary', { exact: true })).toBeVisible();
   });
 });
